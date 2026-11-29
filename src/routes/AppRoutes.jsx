@@ -1,0 +1,60 @@
+import React from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+
+// Layouts
+import CustomerLayout from '../layouts/CustomerLayout';
+import SellerLayout from '../layouts/SellerLayout';
+
+// Customer Pages
+import HomePage from '../pages/customer/HomePage';
+import MenuCatalogPage from '../pages/customer/MenuCatalogPage';
+import MenuDetailPage from '../pages/customer/MenuDetailPage';
+import CartPage from '../pages/customer/CartPage';
+import CheckoutPage from '../pages/customer/CheckoutPage';
+import OrderHistoryPage from '../pages/customer/OrderHistoryPage';
+
+// Auth Pages
+import LoginPage from '../pages/auth/LoginPage';
+import RegisterPage from '../pages/auth/RegisterPage';
+
+// Seller Pages
+import SellerDashboardPage from '../pages/seller/SellerDashboardPage';
+import MenuManagementPage from '../pages/seller/MenuManagementPage';
+import AddMenuPage from '../pages/seller/AddMenuPage';
+import EditMenuPage from '../pages/seller/EditMenuPage';
+import OrderManagementPage from '../pages/seller/OrderManagementPage';
+import OrderDetailPage from '../pages/seller/OrderDetailPage';
+
+const AppRoutes = () => {
+  return (
+    <Routes>
+      {/* Customer Website Routes */}
+      <Route element={<CustomerLayout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/menu" element={<MenuCatalogPage />} />
+        <Route path="/menu/:id" element={<MenuDetailPage />} />
+        <Route path="/cart" element={<CartPage />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/orders" element={<OrderHistoryPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
+
+      {/* Seller Dashboard Routes */}
+      <Route path="/seller" element={<SellerLayout />}>
+        <Route index element={<Navigate to="/seller/dashboard" replace />} />
+        <Route path="dashboard" element={<SellerDashboardPage />} />
+        <Route path="menu" element={<MenuManagementPage />} />
+        <Route path="menu/add" element={<AddMenuPage />} />
+        <Route path="menu/:id/edit" element={<EditMenuPage />} />
+        <Route path="orders" element={<OrderManagementPage />} />
+        <Route path="orders/:id" element={<OrderDetailPage />} />
+      </Route>
+
+      {/* Catch-all redirect */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+};
+
+export default AppRoutes;

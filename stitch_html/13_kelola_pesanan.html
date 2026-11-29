@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"primary-container":"#1f6b4a","outline-variant":"#bfc9c0","primary-fixed":"#a8f3c8","on-surface-variant":"#3f4942","outline":"#6f7972","error":"#ba1a1a","on-background":"#1d1b17","secondary-fixed-dim":"#ffb68d","tertiary-container":"#3a6753","error-container":"#ffdad6","inverse-primary":"#8cd6ad","primary-fixed-dim":"#8cd6ad","on-primary-fixed-variant":"#005234","surface-bright":"#fef8f0","on-tertiary":"#ffffff","surface-dim":"#dfd9d2","inverse-on-surface":"#f6f0e8","on-primary":"#ffffff","secondary":"#9a4600","surface-tint":"#1f6b4a","inverse-surface":"#32302b","on-tertiary-container":"#b2e3ca","on-error-container":"#93000a","tertiary":"#214f3c","surface-container-low":"#f9f3eb","tertiary-fixed":"#bceed4","surface-container-highest":"#e7e2da","background":"#fef8f0","on-error":"#ffffff","on-tertiary-fixed-variant":"#214f3c","on-secondary":"#ffffff","surface-variant":"#e7e2da","on-primary-container":"#9ee9bf","surface-container":"#f3ede5","tertiary-fixed-dim":"#a1d1b9","on-secondary-fixed-variant":"#763300","on-secondary-fixed":"#321200","surface-container-lowest":"#ffffff","secondary-container":"#fe893c","surface-container-high":"#ede7e0","on-secondary-container":"#672c00","on-tertiary-fixed":"#002115","primary":"#005235","on-surface":"#1d1b17","secondary-fixed":"#ffdbc9","on-primary-fixed":"#002113","surface":"#fef8f0"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-sm":"0.5rem","gutter-md":"1.5rem","gutter":"1rem","space-xl":"2rem","space-2xl":"3rem","space-lg":"1.5rem","margin":"1rem","space-md":"1rem","margin-lg":"3rem","margin-md":"2rem","space-xs":"0.25rem"},"fontFamily":{"body-md":["Inter"],"headline-lg":["Inter"],"body-lg":["Inter"],"display-lg":["Inter"],"headline-sm":["Inter"],"title-md":["Inter"],"label-sm":["Inter"],"body-sm":["Inter"],"headline-md":["Inter"],"label-lg":["Inter"],"headline-lg-mobile":["Inter"],"label-md":["Inter"]},"fontSize":{"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}],"headline-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"700"}],"body-lg":["16px",{"lineHeight":"24px","fontWeight":"400"}],"display-lg":["40px",{"lineHeight":"48px","letterSpacing":"-0.02em","fontWeight":"800"}],"headline-sm":["20px",{"lineHeight":"28px","fontWeight":"600"}],"title-md":["18px",{"lineHeight":"26px","fontWeight":"600"}],"label-sm":["10px",{"lineHeight":"14px","letterSpacing":"0.04em","fontWeight":"700"}],"body-sm":["12px",{"lineHeight":"16px","fontWeight":"400"}],"headline-md":["24px",{"lineHeight":"32px","letterSpacing":"-0.01em","fontWeight":"700"}],"label-lg":["14px",{"lineHeight":"20px","letterSpacing":"0.01em","fontWeight":"600"}],"headline-lg-mobile":["26px",{"lineHeight":"34px","letterSpacing":"-0.01em","fontWeight":"700"}],"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"600"}]}}}};</script></head><body class="bg-background font-body-md text-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-lowest z-50 flex flex-col justify-between py-space-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col"><div class="px-gutter-md pb-space-lg flex items-center gap-space-sm"><div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-on-primary shadow-sm"><span class="material-symbols-outlined text-[24px]">storefront</span></div><div class="flex flex-col"><span class="font-title-md text-title-md text-primary font-bold leading-tight">KantinKita</span><span class="font-label-sm text-label-sm text-on-surface-variant font-semibold tracking-wider uppercase">Portal Penjual</span></div></div><nav class="flex flex-col gap-space-xs px-gutter-md mt-space-sm" data-active-classes="bg-primary-container text-on-primary font-semibold shadow-sm"><a class="flex items-center justify-between px-gutter py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" data-path="dashboard-penjual-kantinkita" href="#"><span class="font-label-lg text-label-lg">Dashboard</span></a><a class="flex items-center justify-between px-gutter py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" data-path="kelola-menu-kantinkita" href="#"><span class="font-label-lg text-label-lg">Kelola Menu</span></a><a aria-current="page" class="flex items-center justify-between px-gutter py-space-sm rounded-xl transition-all bg-primary-container text-on-primary font-semibold shadow-sm" data-path="kelola-pesanan" href="#"><span class="font-label-lg text-label-lg">Kelola Pesanan</span><span class="bg-secondary-container text-on-secondary-container font-label-sm text-label-sm px-space-xs py-0.5 rounded-full font-bold ml-space-sm">4</span></a></nav></div><div class="px-gutter-md flex flex-col gap-space-xs"><div class="p-space-md rounded-xl bg-surface-container-low mb-space-sm flex flex-col gap-space-xs"><div class="flex items-center gap-space-xs text-primary"><span class="material-symbols-outlined text-[18px]">verified</span><span class="font-label-sm text-label-sm font-bold uppercase tracking-wide">Loket Aktif</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">Sistem antrean loket tersambung otomatis ke siswa &amp; mahasiswa.</p></div><nav class="flex flex-col gap-space-xs" data-active-classes="bg-primary-container text-on-primary font-semibold shadow-sm"><a class="flex items-center px-gutter py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" data-path="bantuan-panduan" href="#"><span class="font-label-lg text-label-lg">Bantuan / Panduan</span></a><a class="flex items-center px-gutter py-space-sm rounded-xl text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-all" data-path="keluar-akun" href="#"><span class="font-label-lg text-label-lg">Keluar Akun</span></a></nav></div></aside><div class="pl-72 flex flex-col min-h-screen"><header class="fixed top-0 left-72 right-0 h-20 bg-surface/85 backdrop-blur-xl z-40 px-gutter-md lg:px-margin-md flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-space-lg"><div class="inline-flex items-center gap-space-sm bg-surface-container-lowest px-gutter py-space-xs rounded-full shadow-sm"><span class="relative flex h-2.5 w-2.5"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span></span><span class="font-label-md text-label-md text-on-surface font-semibold">Status Loket: <span class="text-primary">Buka</span></span><span class="font-body-sm text-body-sm text-on-surface-variant pl-space-xs">• Menerima Pesanan</span></div><div class="hidden xl:flex items-center bg-surface-container-lowest px-gutter py-space-xs rounded-xl shadow-sm text-on-surface-variant w-72"><span class="material-symbols-outlined text-[20px] mr-space-sm text-outline">search</span><span class="font-body-sm text-body-sm text-outline">Cari pesanan atau menu...</span></div></div><div class="flex items-center gap-space-lg"><button aria-label="Notifikasi Pesanan" class="relative p-space-sm rounded-xl bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors shadow-sm" type="button"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-1.5 right-1.5 flex h-2 w-2 rounded-full bg-secondary-container"></span></button><div class="flex items-center gap-space-md bg-surface-container-lowest py-space-xs px-gutter rounded-xl shadow-sm"><div class="flex flex-col text-right"><span class="font-label-lg text-label-lg text-on-surface font-bold leading-tight">Warung Bu Sum</span><div class="flex items-center justify-end gap-space-xs mt-0.5"><span class="font-label-sm text-label-sm text-secondary font-bold">Loket 03</span><span class="font-label-sm text-label-sm text-on-surface-variant">•</span><span class="font-label-sm text-label-sm text-primary font-semibold">Terverifikasi</span></div></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-20 bg-background flex-1 px-gutter-md lg:px-margin-md py-space-lg"><div class="flex flex-col w-full pb-space-2xl">
+<!-- Top Breadcrumb & Page Header Section -->
+<div class="flex flex-col gap-space-sm mb-space-lg">
+<!-- Breadcrumb -->
+<nav class="flex items-center gap-space-xs text-on-surface-variant font-label-md text-label-md">
+<span class="hover:text-primary transition-colors cursor-pointer">Portal Penjual</span>
+<span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span>
+<span class="text-primary font-bold">Kelola Pesanan</span>
+<span class="mx-space-xs text-outline">•</span>
+<span class="text-secondary font-bold bg-secondary-fixed/50 px-space-xs py-0.5 rounded text-[11px]">Loket 03 - Kantin Barat</span>
+</nav>
+<!-- Header Content & Fast Utilities -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md mt-space-xs">
+<div class="flex flex-col max-w-2xl">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Kelola Pesanan Masuk &amp; Pickup</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">
+          Pantau alur pesanan pre-order mahasiswa, konfirmasi pembayaran, dan perbarui status saji secara real-time.
+        </p>
+</div>
+<div class="flex flex-wrap items-center gap-space-sm">
+<!-- Live Sync Counter Pill -->
+<button class="group flex items-center gap-space-xs bg-surface-container-lowest px-gutter py-space-sm rounded-lg shadow-sm hover:bg-surface-container-low transition-all" id="btn-sync" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary group-hover:rotate-180 transition-transform duration-500">sync</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold">Sinkronisasi</span>
+<span class="bg-primary/10 text-primary font-label-sm text-label-sm px-1.5 py-0.5 rounded-full font-bold">15 dtk</span>
+</button>
+<!-- Print Orders / Kitchen Slip -->
+<button class="flex items-center gap-space-xs bg-surface-container-lowest px-gutter py-space-sm rounded-lg shadow-sm hover:bg-surface-container-low text-on-surface transition-all" onclick="window.print()" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">print</span>
+<span class="font-label-md text-label-md font-semibold">Cetak Tiket Dapur / Rekap</span>
+</button>
+<!-- Active Queue Pulse Badge -->
+<div class="flex items-center gap-space-sm bg-primary text-on-primary px-gutter py-space-sm rounded-lg shadow-sm">
+<span class="relative flex h-2.5 w-2.5">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-fixed opacity-80"></span>
+<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary-fixed"></span>
+</span>
+<span class="font-label-md text-label-md font-bold tracking-wide">12 Pesanan Berjalan</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Metric Overview Cards / Status Matrix -->
+<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-space-md mb-space-lg">
+<!-- Card 1: Semua Pesanan -->
+<button class="group flex flex-col text-left p-space-md bg-surface-container-lowest rounded-lg shadow-sm hover:shadow-md transition-all active:scale-[0.99] relative overflow-hidden" type="button">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant font-semibold">Semua Pesanan</span>
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</div>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-display-lg text-display-lg font-extrabold text-on-surface">28</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">porsi hari ini</span>
+</div>
+<div class="mt-space-sm w-full bg-surface-container h-1 rounded-full overflow-hidden">
+<div class="bg-primary h-full w-full"></div>
+</div>
+</button>
+<!-- Card 2: Menunggu -->
+<button class="group flex flex-col text-left p-space-md bg-surface-container-lowest rounded-lg shadow-sm hover:shadow-md transition-all active:scale-[0.99] relative overflow-hidden" type="button">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-secondary font-bold">Menunggu</span>
+<div class="w-8 h-8 rounded-lg bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed">
+<span class="material-symbols-outlined text-[18px]">hourglass_top</span>
+</div>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-display-lg text-display-lg font-extrabold text-secondary">4</span>
+<span class="font-body-sm text-body-sm text-on-secondary-fixed-variant font-medium">butuh konfirmasi</span>
+</div>
+<div class="mt-space-sm w-full bg-secondary-fixed/50 h-1 rounded-full overflow-hidden">
+<div class="bg-secondary h-full w-[25%] animate-pulse"></div>
+</div>
+</button>
+<!-- Card 3: Diproses -->
+<button class="group flex flex-col text-left p-space-md bg-surface-container-lowest rounded-lg shadow-sm hover:shadow-md transition-all active:scale-[0.99] relative overflow-hidden" type="button">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-tertiary-container font-bold">Diproses Dapur</span>
+<div class="w-8 h-8 rounded-lg bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed">
+<span class="material-symbols-outlined text-[18px]">skillet</span>
+</div>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-display-lg text-display-lg font-extrabold text-tertiary">7</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">sedang diracik</span>
+</div>
+<div class="mt-space-sm w-full bg-tertiary-fixed/40 h-1 rounded-full overflow-hidden">
+<div class="bg-tertiary h-full w-[45%]"></div>
+</div>
+</button>
+<!-- Card 4: Siap Diambil -->
+<button class="group flex flex-col text-left p-space-md bg-surface-container-lowest rounded-lg shadow-sm hover:shadow-md transition-all active:scale-[0.99] relative overflow-hidden" type="button">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-primary font-bold">Siap Di Loket</span>
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
+<span class="material-symbols-outlined text-[18px]">room_service</span>
+</div>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-display-lg text-display-lg font-extrabold text-primary">5</span>
+<span class="font-body-sm text-body-sm text-primary font-medium">di rak express</span>
+</div>
+<div class="mt-space-sm w-full bg-primary-fixed/40 h-1 rounded-full overflow-hidden">
+<div class="bg-primary h-full w-[35%]"></div>
+</div>
+</button>
+<!-- Card 5: Selesai -->
+<button class="group flex flex-col text-left p-space-md bg-surface-container-lowest rounded-lg shadow-sm hover:shadow-md transition-all active:scale-[0.99] relative overflow-hidden col-span-2 md:col-span-1 lg:col-span-1" type="button">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant font-semibold">Telah Diambil</span>
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</div>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-display-lg text-display-lg font-extrabold text-on-surface-variant">12</span>
+<span class="font-body-sm text-body-sm text-outline">selesai &amp; arsip</span>
+</div>
+<div class="mt-space-sm w-full bg-surface-container h-1 rounded-full overflow-hidden">
+<div class="bg-outline h-full w-[100%]"></div>
+</div>
+</button>
+</div>
+<!-- Search, Filter & Quick Segments Toolbar -->
+<div class="bg-surface-container-lowest rounded-lg p-space-md shadow-sm mb-space-md flex flex-col gap-space-md">
+<!-- Row 1: Search Bar and Quick Granular Filters -->
+<div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-space-md">
+<!-- Search Input -->
+<div class="relative flex-1">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
+<input class="w-full pl-11 pr-space-md py-space-sm bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest shadow-sm transition-all" id="order-search" placeholder="Cari kode pesanan (misal: #KK-89245) atau nama pelanggan (Dimas)..." type="text"/>
+<button class="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface" title="Bersihkan" type="button">
+<span class="material-symbols-outlined text-[16px]">cancel</span>
+</button>
+</div>
+<!-- Date Dropdown & Payment Filter -->
+<div class="flex flex-wrap sm:flex-nowrap items-center gap-space-sm">
+<!-- Date Selector -->
+<div class="relative min-w-[210px]">
+<button class="w-full flex items-center justify-between gap-space-sm bg-surface-container-low px-gutter py-space-sm rounded-lg font-label-md text-label-md text-on-surface hover:bg-surface-container transition-all" type="button">
+<span class="flex items-center gap-space-xs truncate">
+<span class="material-symbols-outlined text-[18px] text-primary">calendar_today</span>
+<span class="font-semibold">Hari Ini, 24 Mei 2025</span>
+</span>
+<span class="material-symbols-outlined text-[18px] text-outline">arrow_drop_down</span>
+</button>
+</div>
+<!-- Payment Method Filter -->
+<div class="relative min-w-[170px]">
+<select class="w-full appearance-none bg-surface-container-low px-gutter py-space-sm pr-9 rounded-lg font-label-md text-label-md text-on-surface font-semibold focus:outline-none cursor-pointer">
+<option value="all">Semua Pembayaran</option>
+<option value="qris">QRIS Lunas</option>
+<option value="cash">Tunai Loket</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-outline text-[18px]">expand_more</span>
+</div>
+<!-- Reset Button -->
+<button class="p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="Atur Ulang Filter" type="button">
+<span class="material-symbols-outlined text-[20px]">filter_alt_off</span>
+</button>
+</div>
+</div>
+<!-- Row 2: Status Pills / Segmented Fast Tabs -->
+<div class="flex items-center justify-between overflow-x-auto pb-1 pt-1 scrollbar-none gap-space-sm border-t-0">
+<div class="flex items-center gap-space-xs shrink-0">
+<!-- Tab All -->
+<button class="flex items-center gap-1.5 px-gutter py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold shadow-sm transition-all" type="button">
+<span>Semua Status</span>
+<span class="bg-primary-container text-on-primary px-1.5 py-0.2 rounded-full text-[11px] font-bold">28</span>
+</button>
+<!-- Tab Waiting -->
+<button class="flex items-center gap-1.5 px-gutter py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary-fixed/40 text-on-surface font-label-md text-label-md transition-all" type="button">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="font-semibold">Menunggu</span>
+<span class="bg-secondary-fixed text-on-secondary-fixed px-1.5 py-0.2 rounded-full text-[11px] font-bold">4</span>
+</button>
+<!-- Tab Processing -->
+<button class="flex items-center gap-1.5 px-gutter py-1.5 rounded-lg bg-surface-container-low hover:bg-tertiary-fixed/40 text-on-surface font-label-md text-label-md transition-all" type="button">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="font-semibold">Diproses</span>
+<span class="bg-tertiary-fixed text-on-tertiary-fixed px-1.5 py-0.2 rounded-full text-[11px] font-bold">7</span>
+</button>
+<!-- Tab Ready -->
+<button class="flex items-center gap-1.5 px-gutter py-1.5 rounded-lg bg-surface-container-low hover:bg-primary-fixed/40 text-on-surface font-label-md text-label-md transition-all" type="button">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="font-semibold">Siap Diambil</span>
+<span class="bg-primary-fixed text-on-primary-fixed px-1.5 py-0.2 rounded-full text-[11px] font-bold">5</span>
+</button>
+<!-- Tab Done -->
+<button class="flex items-center gap-1.5 px-gutter py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface-variant font-label-md text-label-md transition-all" type="button">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span class="font-semibold">Selesai</span>
+<span class="bg-surface-container-high text-on-surface px-1.5 py-0.2 rounded-full text-[11px] font-bold">12</span>
+</button>
+</div>
+<div class="hidden md:flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm shrink-0">
+<span class="material-symbols-outlined text-[16px] text-primary">notifications_active</span>
+<span>Auto-refresh aktif tiap 15 detik</span>
+</div>
+</div>
+</div>
+<!-- Orders Data Table Container -->
+<div class="bg-surface-container-lowest rounded-lg shadow-sm overflow-hidden flex flex-col">
+<!-- Responsive Table Scroll Area -->
+<div class="overflow-x-auto w-full">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+<th class="py-space-md px-gutter font-bold" scope="col">Kode &amp; Item Menu</th>
+<th class="py-space-md px-gutter font-bold" scope="col">Pelanggan</th>
+<th class="py-space-md px-gutter font-bold" scope="col">Waktu Pesan</th>
+<th class="py-space-md px-gutter font-bold" scope="col">Jadwal Pickup</th>
+<th class="py-space-md px-gutter font-bold" scope="col">Total Tagihan</th>
+<th class="py-space-md px-gutter font-bold" scope="col">Pembayaran</th>
+<th class="py-space-md px-gutter font-bold" scope="col">Status Pesanan</th>
+<th class="py-space-md px-gutter font-bold text-center" scope="col">Aksi Cepat</th>
+</tr>
+</thead>
+<tbody class="divide-y-0">
+<!-- Row 1: Menunggu Konfirmasi Segera (Dimas) -->
+<tr class="hover:bg-surface-container-low/60 transition-colors bg-secondary-fixed/10">
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-lg text-label-lg font-bold text-on-surface tracking-tight">#KK-89245</span>
+<span class="bg-secondary text-on-secondary text-[10px] font-bold px-1.5 py-0.2 rounded">BARU</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 line-clamp-1">2x Ayam Geprek Sambal Korek (Lv 3), 1x Es Teh Kampus</p>
+<span class="text-[11px] text-secondary font-medium mt-0.5 italic">Catatan: Sambal dipisah tolong</span>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center font-bold text-primary text-[12px] shrink-0">
+                  DP
+                </div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md font-bold text-on-surface truncate">Dimas Pratama</span>
+<span class="font-body-sm text-body-sm text-outline truncate">Fasilkom • SI 22</span>
+</div>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-medium">11.05 WIB</span>
+<span class="font-body-sm text-body-sm text-outline">Hari ini</span>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col items-start gap-1">
+<span class="font-label-md text-label-md font-bold text-secondary">11.30 WIB</span>
+<span class="inline-flex items-center gap-1 bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm px-2 py-0.5 rounded-full font-bold">
+<span class="material-symbols-outlined text-[13px]">alarm</span> Sisa 15 mnt
+                </span>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="font-title-md text-title-md font-bold text-on-surface">Rp 36.000</span>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="inline-flex items-center gap-1 bg-primary-fixed/60 text-on-primary-fixed-variant font-label-md text-label-md px-2.5 py-1 rounded-full font-semibold">
+<span class="material-symbols-outlined text-[15px]">check_circle</span>
+                QRIS Lunas
+              </span>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="inline-flex items-center gap-1.5 bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md px-3 py-1 rounded-full font-bold">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+                Menunggu
+              </span>
+</td>
+<td class="py-space-md px-gutter align-top text-center">
+<div class="flex items-center justify-center gap-space-xs">
+<button class="px-space-md py-1.5 bg-primary text-on-primary rounded-lg font-label-md text-label-md font-bold hover:bg-primary-container transition-all shadow-sm flex items-center gap-1" title="Terima dan teruskan ke dapur" type="button">
+<span class="material-symbols-outlined text-[16px]">skillet</span>
+<span>Terima &amp; Masak</span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors" title="Lihat Detail Pesanan" type="button">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2: Diproses (Siti Rahma) -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg font-bold text-on-surface tracking-tight">#KK-89244</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 line-clamp-1">1x Nasi Rames Telur Balado Sayur Labu</p>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center font-bold text-primary text-[12px] shrink-0">
+                  SR
+                </div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md font-bold text-on-surface truncate">Siti Rahma</span>
+<span class="font-body-sm text-body-sm text-outline truncate">FEB • Manajemen 21</span>
+</div>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-medium">10.58 WIB</span>
+<span class="font-body-sm text-body-sm text-outline">Hari ini</span>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col items-start gap-1">
+<span class="font-label-md text-label-md font-bold text-on-surface">11.35 WIB</span>
+<span class="inline-flex items-center gap-1 bg-surface-container text-on-surface-variant font-label-sm text-label-sm px-2 py-0.5 rounded-full font-medium">
+<span class="material-symbols-outlined text-[13px]">schedule</span> Sisa 20 mnt
+                </span>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="font-title-md text-title-md font-bold text-on-surface">Rp 18.000</span>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="inline-flex items-center gap-1 bg-secondary-fixed/50 text-on-secondary-fixed font-label-md text-label-md px-2.5 py-1 rounded-full font-semibold">
+<span class="material-symbols-outlined text-[15px]">payments</span>
+                Tunai di Loket
+              </span>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="inline-flex items-center gap-1.5 bg-tertiary-fixed text-on-tertiary-fixed font-label-md text-label-md px-3 py-1 rounded-full font-bold">
+<span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
+                Diproses
+              </span>
+</td>
+<td class="py-space-md px-gutter align-top text-center">
+<div class="flex items-center justify-center gap-space-xs">
+<button class="px-space-md py-1.5 bg-tertiary text-on-tertiary rounded-lg font-label-md text-label-md font-bold hover:bg-tertiary-container transition-all shadow-sm flex items-center gap-1" title="Pindahkan ke rak pengambilan" type="button">
+<span class="material-symbols-outlined text-[16px]">room_service</span>
+<span>Siap Diambil</span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors" title="Lihat Detail Pesanan" type="button">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Siap Diambil di Loket (Rian) -->
+<tr class="hover:bg-surface-container-low/60 transition-colors bg-primary-fixed/5">
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg font-bold text-on-surface tracking-tight">#KK-89243</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 line-clamp-1">2x Ayam Bakar Madu, 2x Nasi Putih, 2x Es Jeruk</p>
+<span class="text-[11px] text-primary font-bold mt-0.5">Sudah siap di Rak No. B-04</span>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center font-bold text-primary text-[12px] shrink-0">
+                  RH
+                </div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md font-bold text-on-surface truncate">Rian Hidayat</span>
+<span class="font-body-sm text-body-sm text-outline truncate">Fak. Teknik • Mesin 20</span>
+</div>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-medium">10.45 WIB</span>
+<span class="font-body-sm text-body-sm text-outline">Hari ini</span>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col items-start gap-1">
+<span class="font-label-md text-label-md font-bold text-primary">11.20 WIB</span>
+<span class="inline-flex items-center gap-1 bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm px-2 py-0.5 rounded-full font-bold">
+<span class="material-symbols-outlined text-[13px]">location_on</span> Siap di Loket
+                </span>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="font-title-md text-title-md font-bold text-on-surface">Rp 42.000</span>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="inline-flex items-center gap-1 bg-primary-fixed/60 text-on-primary-fixed-variant font-label-md text-label-md px-2.5 py-1 rounded-full font-semibold">
+<span class="material-symbols-outlined text-[15px]">check_circle</span>
+                QRIS Lunas
+              </span>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="inline-flex items-center gap-1.5 bg-primary-fixed text-on-primary-fixed font-label-md text-label-md px-3 py-1 rounded-full font-bold">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+                Siap Diambil
+              </span>
+</td>
+<td class="py-space-md px-gutter align-top text-center">
+<div class="flex items-center justify-center gap-space-xs">
+<button class="px-space-md py-1.5 bg-secondary text-on-secondary rounded-lg font-label-md text-label-md font-bold hover:bg-secondary-container transition-all shadow-sm flex items-center gap-1" title="Tandai pesanan diserahkan ke mahasiswa" type="button">
+<span class="material-symbols-outlined text-[16px]">check</span>
+<span>Selesaikan</span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors" title="Lihat Detail Pesanan" type="button">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4: Menunggu (Aditya Nugraha) -->
+<tr class="hover:bg-surface-container-low/60 transition-colors bg-secondary-fixed/10">
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-lg text-label-lg font-bold text-on-surface tracking-tight">#KK-89241</span>
+<span class="bg-secondary text-on-secondary text-[10px] font-bold px-1.5 py-0.2 rounded">BARU</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 line-clamp-1">1x Soto Ayam Lamongan Komplit, Kerupuk Kaleng</p>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center font-bold text-primary text-[12px] shrink-0">
+                  AN
+                </div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md font-bold text-on-surface truncate">Aditya Nugraha</span>
+<span class="font-body-sm text-body-sm text-outline truncate">FKG • Kedokteran Gigi 23</span>
+</div>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-medium">10.42 WIB</span>
+<span class="font-body-sm text-body-sm text-outline">Hari ini</span>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col items-start gap-1">
+<span class="font-label-md text-label-md font-bold text-secondary">11.15 WIB</span>
+<span class="inline-flex items-center gap-1 bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm px-2 py-0.5 rounded-full font-bold">
+<span class="material-symbols-outlined text-[13px]">alarm</span> Sisa 5 mnt
+                </span>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="font-title-md text-title-md font-bold text-on-surface">Rp 15.000</span>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="inline-flex items-center gap-1 bg-primary-fixed/60 text-on-primary-fixed-variant font-label-md text-label-md px-2.5 py-1 rounded-full font-semibold">
+<span class="material-symbols-outlined text-[15px]">check_circle</span>
+                QRIS Lunas
+              </span>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="inline-flex items-center gap-1.5 bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md px-3 py-1 rounded-full font-bold">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+                Menunggu
+              </span>
+</td>
+<td class="py-space-md px-gutter align-top text-center">
+<div class="flex items-center justify-center gap-space-xs">
+<button class="px-space-md py-1.5 bg-primary text-on-primary rounded-lg font-label-md text-label-md font-bold hover:bg-primary-container transition-all shadow-sm flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">skillet</span>
+<span>Terima &amp; Masak</span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors" title="Lihat Detail Pesanan" type="button">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 5: Diproses (Nadia Putri) -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg font-bold text-on-surface tracking-tight">#KK-89238</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 line-clamp-1">1x Nasi Bakar Cakalang Pedas, 1x Tempe Mendoan (2 pcs)</p>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center font-bold text-primary text-[12px] shrink-0">
+                  NP
+                </div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md font-bold text-on-surface truncate">Nadia Putri</span>
+<span class="font-body-sm text-body-sm text-outline truncate">FIB • Sastra Inggris 24</span>
+</div>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-medium">10.30 WIB</span>
+<span class="font-body-sm text-body-sm text-outline">Hari ini</span>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col items-start gap-1">
+<span class="font-label-md text-label-md font-bold text-on-surface">11.45 WIB</span>
+<span class="inline-flex items-center gap-1 bg-surface-container text-on-surface-variant font-label-sm text-label-sm px-2 py-0.5 rounded-full font-medium">
+<span class="material-symbols-outlined text-[13px]">schedule</span> Sisa 35 mnt
+                </span>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="font-title-md text-title-md font-bold text-on-surface">Rp 22.000</span>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="inline-flex items-center gap-1 bg-primary-fixed/60 text-on-primary-fixed-variant font-label-md text-label-md px-2.5 py-1 rounded-full font-semibold">
+<span class="material-symbols-outlined text-[15px]">check_circle</span>
+                QRIS Lunas
+              </span>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="inline-flex items-center gap-1.5 bg-tertiary-fixed text-on-tertiary-fixed font-label-md text-label-md px-3 py-1 rounded-full font-bold">
+<span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
+                Diproses
+              </span>
+</td>
+<td class="py-space-md px-gutter align-top text-center">
+<div class="flex items-center justify-center gap-space-xs">
+<button class="px-space-md py-1.5 bg-tertiary text-on-tertiary rounded-lg font-label-md text-label-md font-bold hover:bg-tertiary-container transition-all shadow-sm flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">room_service</span>
+<span>Siap Diambil</span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors" title="Lihat Detail Pesanan" type="button">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 6: Selesai Diambil (Kevin Sanjaya) -->
+<tr class="hover:bg-surface-container-low/60 transition-colors opacity-75">
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg font-bold text-outline tracking-tight">#KK-89230</span>
+<p class="font-body-sm text-body-sm text-outline mt-1 line-clamp-1">1x Ayam Penyet Cabe Ijo, 1x Jus Alpukat Kocok</p>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center font-bold text-outline text-[12px] shrink-0">
+                  KS
+                </div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md font-bold text-on-surface-variant truncate">Kevin Sanjaya</span>
+<span class="font-body-sm text-body-sm text-outline truncate">FIA • Ilmu Adm. Bisnis 21</span>
+</div>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-outline font-medium">10.15 WIB</span>
+<span class="font-body-sm text-body-sm text-outline">Hari ini</span>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<div class="flex flex-col items-start gap-1">
+<span class="font-label-md text-label-md font-medium text-outline">10.48 WIB</span>
+<span class="inline-flex items-center gap-1 text-outline font-label-sm text-label-sm">
+                  Diambil tepat waktu
+                </span>
+</div>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="font-title-md text-title-md font-bold text-on-surface-variant">Rp 28.000</span>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="inline-flex items-center gap-1 bg-surface-container text-outline font-label-md text-label-md px-2.5 py-1 rounded-full font-semibold">
+<span class="material-symbols-outlined text-[15px]">check_circle</span>
+                QRIS Lunas
+              </span>
+</td>
+<td class="py-space-md px-gutter align-top">
+<span class="inline-flex items-center gap-1.5 bg-surface-container text-on-surface-variant font-label-md text-label-md px-3 py-1 rounded-full font-bold">
+<span class="material-symbols-outlined text-[14px]">done_all</span>
+                Selesai
+              </span>
+</td>
+<td class="py-space-md px-gutter align-top text-center">
+<div class="flex items-center justify-center gap-space-xs">
+<button class="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors" title="Lihat Arsip Transaksi" type="button">
+<span class="material-symbols-outlined text-[20px]">receipt</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Pagination & Counter Footer -->
+<div class="px-gutter py-space-md bg-surface-container-low/50 flex flex-col sm:flex-row items-center justify-between gap-space-md">
+<div class="font-body-sm text-body-sm text-on-surface-variant">
+        Menampilkan <span class="font-bold text-on-surface">1 - 6</span> dari <span class="font-bold text-on-surface">28</span> pesanan aktif
+      </div>
+<div class="flex items-center gap-space-xs">
+<button class="flex items-center gap-1 px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md transition-all shadow-sm disabled:opacity-50" disabled="" type="button">
+<span class="material-symbols-outlined text-[16px]">chevron_left</span>
+<span>Sebelumnya</span>
+</button>
+<div class="flex items-center gap-1">
+<button class="w-8 h-8 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold shadow-sm" type="button">1</button>
+<button class="w-8 h-8 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md font-medium shadow-sm transition-colors" type="button">2</button>
+<button class="w-8 h-8 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md font-medium shadow-sm transition-colors" type="button">3</button>
+<button class="w-8 h-8 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md font-medium shadow-sm transition-colors" type="button">4</button>
+</div>
+<button class="flex items-center gap-1 px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md transition-all shadow-sm" type="button">
+<span>Selanjutnya</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Operational Guidelines & Cash-on-Desk Notice -->
+<div class="mt-space-lg grid grid-cols-1 md:grid-cols-3 gap-space-md">
+<!-- QRIS Auto Verification Info -->
+<div class="p-space-md bg-surface-container-lowest rounded-lg shadow-sm flex items-start gap-space-sm">
+<div class="w-9 h-9 rounded-lg bg-primary-fixed flex items-center justify-center text-primary shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">qr_code_2</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg font-bold text-on-surface">QRIS Otomatis Terverifikasi</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+          Pesanan dengan tanda centang hijau sudah lunas di muka melalui gateway KantinKita. Langsung proses tanpa menunggu struk fisik.
+        </p>
+</div>
+</div>
+<!-- Cash Handling Rule -->
+<div class="p-space-md bg-surface-container-lowest rounded-lg shadow-sm flex items-start gap-space-sm">
+<div class="w-9 h-9 rounded-lg bg-secondary-fixed flex items-center justify-center text-secondary shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">point_of_sale</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg font-bold text-secondary">Verifikasi Tunai di Loket</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+          Pesanan berstatus "Tunai di Loket" wajib ditagih tepat saat mahasiswa menunjukkan kode pickup di loket 03 sebelum makanan diserahkan.
+        </p>
+</div>
+</div>
+<!-- Express Pickup Policy -->
+<div class="p-space-md bg-surface-container-lowest rounded-lg shadow-sm flex items-start gap-space-sm">
+<div class="w-9 h-9 rounded-lg bg-tertiary-fixed flex items-center justify-center text-tertiary shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">timer</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg font-bold text-on-surface">Target Siap 10 Menit Saji</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+          Perhatikan estimasi waktu sisa pada jam istirahat kuliah (11.30 - 13.00 WIB) agar antrean walk-up loket tetap lancar tanpa kerumunan.
+        </p>
+</div>
+</div>
+</div>
+<!-- Detail Pesanan Modal Dialog (Hidden by Default, toggled via JS) -->
+<div class="fixed inset-0 bg-inverse-surface/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-space-md" id="order-detail-modal">
+<div class="bg-surface-container-lowest w-full max-w-lg rounded-xl shadow-xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
+<!-- Modal Header -->
+<div class="px-gutter-md py-space-md bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[22px]">receipt_long</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Rincian Tiket #KK-89245</span>
+</div>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-outline hover:bg-surface-container hover:text-on-surface transition-colors" id="btn-close-modal" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Modal Body -->
+<div class="p-gutter-md flex flex-col gap-space-md">
+<!-- Customer & Counter info -->
+<div class="p-space-md rounded-lg bg-surface-container-low flex items-center justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-outline uppercase font-bold">Pemesan</p>
+<p class="font-label-lg text-label-lg font-bold text-on-surface">Dimas Pratama</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Fasilkom • SI 2022 (0812-9988-1234)</p>
+</div>
+<div class="text-right">
+<p class="font-label-sm text-label-sm text-outline uppercase font-bold">Loket Penjemputan</p>
+<p class="font-label-lg text-label-lg font-bold text-secondary">Loket 03 - Kantin Barat</p>
+<p class="font-body-sm text-body-sm text-primary font-semibold">Pickup: 11.30 WIB</p>
+</div>
+</div>
+<!-- Menu Item Breakdown -->
+<div class="flex flex-col gap-space-sm">
+<span class="font-label-md text-label-md font-bold text-on-surface">Daftar Porsi &amp; Catatan Khusus:</span>
+<div class="flex items-start justify-between py-1">
+<div class="flex flex-col">
+<span class="font-body-md text-body-md font-bold text-on-surface">2x Ayam Geprek Sambal Korek</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">• Level Kepedasan: Lv 3</span>
+<span class="font-body-sm text-body-sm text-secondary font-medium">• Catatan: "Sambal tolong dipisah di cup kecil"</span>
+</div>
+<span class="font-label-md text-label-md font-bold text-on-surface">Rp 30.000</span>
+</div>
+<div class="flex items-start justify-between py-1">
+<div class="flex flex-col">
+<span class="font-body-md text-body-md font-bold text-on-surface">1x Es Teh Kampus Manis Segar</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">• Opsi: Es Sedang, Gula Normal</span>
+</div>
+<span class="font-label-md text-label-md font-bold text-on-surface">Rp 6.000</span>
+</div>
+<div class="mt-space-xs pt-space-xs flex justify-between items-center bg-surface-container p-space-sm rounded-lg">
+<span class="font-label-lg text-label-lg font-bold text-on-surface">Total Pembayaran (QRIS Lunas)</span>
+<span class="font-headline-sm text-headline-sm font-extrabold text-primary">Rp 36.000</span>
+</div>
+</div>
+</div>
+<!-- Modal Footer Action -->
+<div class="px-gutter-md py-space-md bg-surface-container-low flex items-center justify-end gap-space-sm">
+<button class="px-gutter py-space-sm rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container transition-all" id="btn-modal-cancel" type="button">
+          Tutup
+        </button>
+<button class="px-gutter py-space-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold hover:bg-primary-container transition-all shadow-sm flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[18px]">skillet</span>
+<span>Konfirmasi &amp; Mulai Masak</span>
+</button>
+</div>
+</div>
+</div>
+<script>
+    // Quick Interaction Handler for Demo purposes
+    document.addEventListener('DOMContentLoaded', () => {
+      const modal = document.getElementById('order-detail-modal');
+      const btnClose = document.getElementById('btn-close-modal');
+      const btnCancel = document.getElementById('btn-modal-cancel');
+      const viewButtons = document.querySelectorAll('button[title="Lihat Detail Pesanan"]');
+      const syncBtn = document.getElementById('btn-sync');
+
+      const openModal = () => modal.classList.remove('hidden');
+      const closeModal = () => modal.classList.add('hidden');
+
+      viewButtons.forEach(btn => btn.addEventListener('click', openModal));
+      if (btnClose) btnClose.addEventListener('click', closeModal);
+      if (btnCancel) btnCancel.addEventListener('click', closeModal);
+
+      // Close modal on outside click
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      // Micro interaction for Sync Button
+      if (syncBtn) {
+        syncBtn.addEventListener('click', () => {
+          const icon = syncBtn.querySelector('.material-symbols-outlined');
+          icon.classList.add('animate-spin');
+          setTimeout(() => {
+            icon.classList.remove('animate-spin');
+          }, 800);
+        });
+      }
+    });
+  </script>
+</div></main></div></body></html>
