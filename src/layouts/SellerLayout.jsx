@@ -21,9 +21,11 @@ import {
 const SellerLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { sellerProfile, setSellerProfile, orders, showToast } = useApp();
+  const { sellerProfile, orders, showToast } = useApp();
   const { session, user: authUser, profile, logout: authLogout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // Local UI state for store open/close toggle (will be replaced by Supabase status later)
+  const [isStoreOpen, setIsStoreOpen] = useState(sellerProfile?.isOpen ?? true);
 
   const handleSellerLogout = async () => {
     try {
@@ -38,10 +40,10 @@ const SellerLayout = () => {
   const sellerDisplayName = profile?.nama || authUser?.user_metadata?.nama || sellerProfile.storeName;
 
   const toggleStoreStatus = () => {
-    setSellerProfile(prev => {
-      const nextStatus = !prev.isOpen;
+    setIsStoreOpen(prev => {
+      const nextStatus = !prev;
       showToast(nextStatus ? "Toko sekarang BUKA & menerima pesanan!" : "Toko sekarang TUTUP sementara.");
-      return { ...prev, isOpen: nextStatus };
+      return nextStatus;
     });
   };
 
@@ -144,20 +146,20 @@ const SellerLayout = () => {
           {/* Status Toggle */}
           <div className="flex items-center justify-between p-3 rounded-xl bg-surface-container">
             <div className="flex items-center gap-2">
-              <span className={`w-2.5 h-2.5 rounded-full ${sellerProfile.isOpen ? 'bg-primary animate-pulse' : 'bg-outline'}`}></span>
+              <span className={`w-2.5 h-2.5 rounded-full ${isStoreOpen ? 'bg-primary animate-pulse' : 'bg-outline'}`}></span>
               <span className="text-xs font-semibold text-on-surface">
-                {sellerProfile.isOpen ? 'Toko Buka' : 'Toko Tutup'}
+                {isStoreOpen ? 'Toko Buka' : 'Toko Tutup'}
               </span>
             </div>
             <button
               onClick={toggleStoreStatus}
               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
-                sellerProfile.isOpen
+                isStoreOpen
                   ? 'bg-error-container text-error hover:bg-error hover:text-on-error'
                   : 'bg-primary-container text-on-primary hover:bg-primary'
               }`}
             >
-              {sellerProfile.isOpen ? 'Tutup' : 'Buka'}
+              {isStoreOpen ? 'Tutup' : 'Buka'}
             </button>
           </div>
 
@@ -208,8 +210,8 @@ const SellerLayout = () => {
           <div className="flex items-center gap-3 md:gap-4">
             {/* Quick status pill */}
             <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container text-xs font-medium text-on-surface">
-              <span className={`w-2 h-2 rounded-full ${sellerProfile.isOpen ? 'bg-primary' : 'bg-outline'}`}></span>
-              <span>{sellerProfile.isOpen ? 'Menerima Pesanan' : 'Istirahat / Tutup'}</span>
+              <span className={`w-2 h-2 rounded-full ${isStoreOpen ? 'bg-primary' : 'bg-outline'}`}></span>
+              <span>{isStoreOpen ? 'Menerima Pesanan' : 'Istirahat / Tutup'}</span>
             </div>
 
             <Link

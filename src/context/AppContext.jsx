@@ -21,17 +21,17 @@ export const AppProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : [];
   });
 
-  // Seller profile state: single vendor KantinKita
-  const [sellerProfile, setSellerProfile] = useState(() => {
-    const saved = localStorage.getItem('kantinkita_seller');
-    return saved ? JSON.parse(saved) : {
-      storeName: "KantinKita",
-      location: "Kantin Gedung C, Lantai 1",
-      openHours: "08.00 - 16.30 WIB",
-      isOpen: true,
-      avatar: "/assets/images/img_02.png"
-    };
-  });
+  // Seller profile: static KantinKita info (single-vendor)
+  // storeName, location, openHours are fixed constants for this single-vendor system.
+  // isOpen is a UI toggle (local only); will be replaced by Supabase status later.
+  const SELLER_INFO = {
+    storeName: "KantinKita",
+    location: "Kantin Gedung C, Lantai 1",
+    openHours: "08.00 - 16.30 WIB",
+    isOpen: true,
+    avatar: "/assets/images/img_02.png"
+  };
+  const [sellerProfile, setSellerProfile] = useState(SELLER_INFO);
 
   // Toast notification
   const [toast, setToast] = useState(null);
@@ -53,10 +53,6 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem('kantinkita_orders', JSON.stringify(orders));
   }, [orders]);
-
-  useEffect(() => {
-    localStorage.setItem('kantinkita_seller', JSON.stringify(sellerProfile));
-  }, [sellerProfile]);
 
   // Cart operations
   const addToCart = (menu, quantity = 1, customNotes = '') => {
