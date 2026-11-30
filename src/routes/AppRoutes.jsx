@@ -20,6 +20,7 @@ import RegisterPage from '../pages/auth/RegisterPage';
 // Seller Pages
 import SellerDashboardPage from '../pages/seller/SellerDashboardPage';
 import MenuManagementPage from '../pages/seller/MenuManagementPage';
+import CategoryManagementPage from '../pages/seller/CategoryManagementPage';
 import AddMenuPage from '../pages/seller/AddMenuPage';
 import EditMenuPage from '../pages/seller/EditMenuPage';
 import OrderManagementPage from '../pages/seller/OrderManagementPage';
@@ -45,6 +46,7 @@ const AppRoutes = () => {
         <Route index element={<Navigate to="/seller/dashboard" replace />} />
         <Route path="dashboard" element={<SellerDashboardPage />} />
         <Route path="menu" element={<MenuManagementPage />} />
+        <Route path="categories" element={<CategoryManagementPage />} />
         <Route path="menu/add" element={<AddMenuPage />} />
         <Route path="menu/:id/edit" element={<EditMenuPage />} />
         <Route path="orders" element={<OrderManagementPage />} />

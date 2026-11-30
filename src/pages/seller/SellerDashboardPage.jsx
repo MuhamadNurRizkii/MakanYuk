@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { ORDER_STATUS, formatOrderStatus } from '../../services/orderService';
+import { getMenuImageUrl } from '../../services/menuService';
 import { 
   ShoppingBag, 
   DollarSign, 
@@ -16,9 +18,18 @@ import {
 const SellerDashboardPage = () => {
   const { sellerProfile, orders, menus, updateOrderStatus } = useApp();
 
-  const activeOrders = orders.filter(o => o.status !== 'Selesai');
-  const readyOrders = orders.filter(o => o.status === 'Siap Diambil');
-  const cookingOrders = orders.filter(o => o.status === 'Sedang Dimasak');
+  const activeOrders = orders.filter(o => {
+    const s = String(o.status || o.status_pesanan || '').toLowerCase();
+    return s !== 'selesai';
+  });
+  const readyOrders = orders.filter(o => {
+    const s = String(o.status || o.status_pesanan || '').toLowerCase();
+    return s === 'siap_diambil' || s === 'siap diambil';
+  });
+  const cookingOrders = orders.filter(o => {
+    const s = String(o.status || o.status_pesanan || '').toLowerCase();
+    return s === 'diproses' || s === 'sedang dimasak';
+  });
 
   const totalRevenue = orders.reduce((sum, o) => sum + (Number(o.total || o.total_bayar || 0)), 0);
 
@@ -161,25 +172,28 @@ const SellerDashboardPage = () => {
               </div>
             ) : (
               orders.slice(0, 4).map((order) => {
-                const isCooking = order.status === "Sedang Dimasak";
-                const isReady = order.status === "Siap Diambil";
+                const s = String(order.status || order.status_pesanan || '').toLowerCase();
+                const isPending = s === 'menunggu';
+                const isCooking = s === 'diproses' || s === 'sedang dimasak';
+                const isReady = s === 'siap_diambil' || s === 'siap diambil';
+                const targetId = order.id_order || order.kode_order || order.id;
 
                 return (
                   <div
-                    key={order.id || order.kode_order}
+                    key={order.id || order.kode_order || order.id_order}
                     className="p-5 rounded-2xl bg-surface-container-lowest border border-surface-container shadow-sm flex flex-col gap-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
-                        <Link to={`/seller/orders/${order.id || order.kode_order}`} className="font-bold text-sm text-primary hover:underline">
-                          #{order.id || order.kode_order}
+                        <Link to={`/seller/orders/${targetId}`} className="font-bold text-sm text-primary hover:underline">
+                          #{order.kode_order || order.id_order || order.id}
                         </Link>
                         <span className="text-xs font-semibold text-on-surface">
-                          • {order.customerName}
+                          • {order.customerName || order.users?.nama || "Pelanggan"}
                         </span>
-                        {order.customerPhone && (
+                        {(order.customerPhone || order.users?.no_hp) && (
                           <span className="text-[11px] text-on-surface-variant">
-                            ({order.customerPhone})
+                            ({order.customerPhone || order.users?.no_hp})
                           </span>
                         )}
                       </div>
@@ -191,26 +205,28 @@ const SellerDashboardPage = () => {
                             ? 'bg-secondary-fixed text-on-secondary-fixed'
                             : isCooking
                             ? 'bg-primary-fixed text-on-primary-fixed'
+                            : isPending
+                            ? 'bg-amber-100 text-amber-800'
                             : 'bg-surface-container text-on-surface-variant'
                         }`}
                       >
-                        {order.status || order.status_pesanan}
+                        {formatOrderStatus(order.status_pesanan || order.status)}
                       </span>
                     </div>
 
                     {/* Items Brief */}
                     <div className="text-xs text-on-surface-variant flex flex-col gap-1 bg-surface-container-low p-2.5 rounded-xl">
-                      {(order.items || []).map((it, idx) => (
+                      {(order.items || order.order_details || []).map((it, idx) => (
                         <div key={idx} className="flex justify-between">
                           <span className="text-on-surface font-medium">
-                            {it.quantity}x {it.name || it.nama_menu}
+                            {it.quantity || it.jumlah}x {it.name || it.nama_menu || it.nama_menu_snapshot}
                           </span>
-                          <span>Rp {((it.price || it.harga || 0) * it.quantity).toLocaleString('id-ID')}</span>
+                          <span>Rp {(((it.price || it.harga || it.harga_satuan) || 0) * (it.quantity || it.jumlah || 1)).toLocaleString('id-ID')}</span>
                         </div>
                       ))}
-                      {order.notes && (
+                      {(order.notes || order.catatan) && (
                         <p className="text-[11px] text-secondary font-medium pt-1 border-t border-surface-container">
-                          Catatan: "{order.notes}"
+                          Catatan: "{order.notes || order.catatan}"
                         </p>
                       )}
                     </div>
@@ -223,9 +239,19 @@ const SellerDashboardPage = () => {
                       </div>
 
                       <div className="flex items-center gap-2">
+                        {isPending && (
+                          <button
+                            onClick={() => updateOrderStatus(targetId, ORDER_STATUS.DIPROSES)}
+                            className="px-3 py-1.5 rounded-xl bg-primary text-on-primary font-bold text-xs hover:bg-primary-container transition-colors flex items-center gap-1 shadow-sm"
+                          >
+                            <Flame className="w-3.5 h-3.5" />
+                            <span>Mulai Masak</span>
+                          </button>
+                        )}
+
                         {isCooking && (
                           <button
-                            onClick={() => updateOrderStatus(order.id || order.kode_order, 'Siap Diambil')}
+                            onClick={() => updateOrderStatus(targetId, ORDER_STATUS.SIAP_DIAMBIL)}
                             className="px-3 py-1.5 rounded-xl bg-secondary-container text-on-secondary-container font-bold text-xs hover:bg-secondary hover:text-on-secondary transition-colors"
                           >
                             Tandai Siap Ambil
@@ -234,16 +260,16 @@ const SellerDashboardPage = () => {
 
                         {isReady && (
                           <button
-                            onClick={() => updateOrderStatus(order.id || order.kode_order, 'Selesai')}
+                            onClick={() => updateOrderStatus(targetId, ORDER_STATUS.SELESAI)}
                             className="px-3 py-1.5 rounded-xl bg-primary-container text-on-primary font-bold text-xs hover:bg-primary transition-colors flex items-center gap-1"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Serahkan Makanan</span>
+                            <span>Pesanan Selesai</span>
                           </button>
                         )}
 
                         <Link
-                          to={`/seller/orders/${order.id || order.kode_order}`}
+                          to={`/seller/orders/${targetId}`}
                           className="px-3 py-1.5 rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high font-semibold text-xs transition-colors"
                         >
                           Detail
@@ -277,7 +303,7 @@ const SellerDashboardPage = () => {
                         #{idx + 1}
                       </span>
                       <img 
-                        src={item.foto || item.image || "/assets/images/img_04.png"} 
+                        src={getMenuImageUrl(item.foto) || item.image || "/assets/images/img_04.png"} 
                         alt={item.nama_menu || item.name} 
                         className="w-10 h-10 rounded-xl object-cover" 
                       />

@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { useAuth } from '../../context/authContext';
+import { getCustomerOrders, formatOrderStatus } from '../../services/orderService';
+import { getMenuImageUrl } from '../../services/menuService';
 import { 
   Clock, 
   CheckCircle2, 
@@ -8,12 +11,22 @@ import {
   QrCode, 
   RotateCcw, 
   ShoppingBag, 
-  X
+  X,
+  Loader2,
+  AlertCircle,
+  RefreshCw,
+  LogIn
 } from 'lucide-react';
 
 const OrderHistoryPage = () => {
-  const { orders, addToCart, showToast } = useApp();
+  const location = useLocation();
+  const { addToCart, showToast } = useApp();
+  const { session, profile, loading: authLoading } = useAuth();
+  const userId = session?.user?.id;
 
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("Semua");
   const [selectedTicketOrder, setSelectedTicketOrder] = useState(null);
 
@@ -23,18 +36,100 @@ const OrderHistoryPage = () => {
     { id: "Selesai", label: "Selesai" }
   ];
 
+  // Fetch riwayat pesanan milik pelanggan yang sedang login dari Supabase
+  const fetchMyOrders = useCallback(async () => {
+    if (!userId) {
+      setOrders([]);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await getCustomerOrders();
+
+      const mapped = (data || []).map(o => {
+        const details = Array.isArray(o.order_details) ? o.order_details : [];
+        const items = details.map(d => {
+          const foto = d.menus?.foto || d.foto;
+          return {
+            id: d.id_menu,
+            menuId: d.id_menu,
+            name: d.nama_menu_snapshot || "Menu",
+            nama_menu: d.nama_menu_snapshot || "Menu",
+            price: Number(d.harga_satuan || 0),
+            harga: Number(d.harga_satuan || 0),
+            quantity: Number(d.jumlah || 1),
+            image: foto ? getMenuImageUrl(foto) : "/assets/images/img_04.png",
+            notes: d.catatan || ""
+          };
+        });
+
+        return {
+          id: o.kode_order || String(o.id_order),
+          kode_order: o.kode_order,
+          id_order: o.id_order,
+          customerName: profile?.nama || session?.user?.user_metadata?.nama || "Pelanggan",
+          pickupTime: o.waktu_pengambilan 
+            ? new Date(o.waktu_pengambilan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) 
+            : "Segera",
+          waktu_pengambilan: o.waktu_pengambilan,
+          orderTime: o.tanggal_pesan 
+            ? new Date(o.tanggal_pesan).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + new Date(o.tanggal_pesan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) 
+            : "",
+          tanggal_pesan: o.tanggal_pesan,
+          status: o.status_pesanan,
+          status_pesanan: o.status_pesanan,
+          status_pembayaran: o.status_pembayaran,
+          paymentStatus: o.status_pembayaran,
+          paymentMethod: o.metode_pembayaran === 'qris' ? 'QRIS' : o.metode_pembayaran === 'tunai' ? 'Tunai di Kasir' : (o.metode_pembayaran || 'Tunai di Kasir'),
+          metode_pembayaran: o.metode_pembayaran,
+          counter: "Loket Kantin Utama • Lt. 1",
+          notes: o.catatan || "",
+          total: Number(o.total_bayar || 0),
+          total_bayar: Number(o.total_bayar || 0),
+          items: items
+        };
+      });
+
+      setOrders(mapped);
+
+      // Jika baru saja checkout dan dialihkan ke sini, buka otomatis tiket pesanan baru
+      if (location.state?.newOrderId) {
+        const found = mapped.find(ord => 
+          ord.kode_order === location.state.newOrderId || 
+          String(ord.id_order) === String(location.state.newOrderId)
+        );
+        if (found) {
+          setSelectedTicketOrder(found);
+        }
+      }
+    } catch (err) {
+      console.error("Gagal mengambil riwayat pesanan pelanggan:", err);
+      setError(err.message || "Gagal memuat riwayat pesanan.");
+    } finally {
+      setLoading(false);
+    }
+  }, [userId, profile, session, location.state]);
+
+  useEffect(() => {
+    fetchMyOrders();
+  }, [fetchMyOrders]);
+
   const filteredOrders = orders.filter(order => {
+    const s = String(order.status || order.status_pesanan || '').toLowerCase();
     if (activeTab === "Diproses") {
-      return order.status === "Sedang Dimasak" || order.status === "Siap Diambil";
+      return s === "menunggu" || s === "diproses" || s === "sedang dimasak" || s === "siap_diambil" || s === "siap diambil";
     }
     if (activeTab === "Selesai") {
-      return order.status === "Selesai";
+      return s === "selesai";
     }
     return true;
   });
 
   const handleReorder = (order) => {
-    order.items.forEach(item => {
+    (order.items || []).forEach(item => {
       addToCart({
         id: item.id || item.menuId,
         id_menu: item.id || item.menuId,
@@ -46,19 +141,53 @@ const OrderHistoryPage = () => {
     showToast("Menu pesanan dimasukkan ke keranjang!");
   };
 
+  // State jika belum login
+  if (!authLoading && !userId) {
+    return (
+      <div className="max-w-[600px] mx-auto px-4 py-20 text-center">
+        <div className="w-16 h-16 rounded-3xl bg-secondary-container/30 text-secondary flex items-center justify-center mx-auto mb-4">
+          <LogIn className="w-8 h-8" />
+        </div>
+        <h2 className="text-xl font-bold text-on-surface">Masuk untuk Melihat Riwayat</h2>
+        <p className="text-sm text-on-surface-variant mt-2 max-w-sm mx-auto">
+          Kamu harus login terlebih dahulu untuk melihat daftar pesanan makanan dan tiket loket KantinKita.
+        </p>
+        <Link
+          to="/login"
+          state={{ from: '/orders' }}
+          className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-primary text-on-primary text-xs font-bold shadow-sm hover:bg-primary-hover transition-colors"
+        >
+          <LogIn className="w-4 h-4" />
+          <span>Masuk ke Akun</span>
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-[1200px] mx-auto px-4 md:px-6 py-6 pb-20">
       {/* Page Header */}
-      <div className="flex flex-col gap-1 mb-6">
-        <span className="text-xs font-bold uppercase tracking-wider text-secondary">
-          Aktivitas Belanja
-        </span>
-        <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline-md">
-          Riwayat Pesanan KantinKita
-        </h1>
-        <p className="text-sm text-on-surface-variant">
-          Pantau status pesanan makananmu secara real-time dan tunjukkan tiket saat mengambil di loket.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div className="flex flex-col gap-1">
+          <span className="text-xs font-bold uppercase tracking-wider text-secondary">
+            Aktivitas Belanja
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline-md">
+            Riwayat Pesanan KantinKita
+          </h1>
+          <p className="text-sm text-on-surface-variant">
+            Pantau status pesanan makananmu secara real-time dan tunjukkan tiket saat mengambil di loket.
+          </p>
+        </div>
+
+        <button
+          onClick={fetchMyOrders}
+          disabled={loading}
+          className="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-surface-container text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <span>Muat Ulang</span>
+        </button>
       </div>
 
       {/* Filter Tabs */}
@@ -78,8 +207,47 @@ const OrderHistoryPage = () => {
         ))}
       </div>
 
-      {/* Orders List */}
-      {filteredOrders.length === 0 ? (
+      {/* Error State */}
+      {error && (
+        <div className="p-4 mb-6 rounded-2xl bg-error-container text-on-error-container text-xs flex items-center justify-between gap-3 border border-error/20">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button 
+            onClick={fetchMyOrders}
+            className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-bold text-[11px] shadow-sm hover:bg-surface-container shrink-0"
+          >
+            Coba Lagi
+          </button>
+        </div>
+      )}
+
+      {/* Loading Skeleton */}
+      {loading ? (
+        <div className="flex flex-col gap-4">
+          {[1, 2].map((i) => (
+            <div key={i} className="p-5 rounded-3xl bg-surface-container-lowest border border-surface-container shadow-sm animate-pulse flex flex-col gap-4">
+              <div className="flex justify-between items-center pb-3 border-b border-surface-container">
+                <div className="h-5 bg-surface-container rounded w-32"></div>
+                <div className="h-6 bg-surface-container rounded-full w-24"></div>
+              </div>
+              <div className="flex gap-3">
+                <div className="w-12 h-12 bg-surface-container rounded-xl"></div>
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 bg-surface-container rounded w-1/3"></div>
+                  <div className="h-3 bg-surface-container rounded w-1/4"></div>
+                </div>
+              </div>
+              <div className="flex justify-between items-center pt-3 border-t border-surface-container">
+                <div className="h-4 bg-surface-container rounded w-28"></div>
+                <div className="h-8 bg-surface-container rounded-xl w-32"></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : filteredOrders.length === 0 ? (
+        /* Empty State */
         <div className="p-12 text-center rounded-3xl bg-surface-container-lowest border border-surface-container shadow-sm">
           <ShoppingBag className="w-12 h-12 text-on-surface-variant mx-auto mb-3 opacity-60" />
           <h3 className="text-base font-bold text-on-surface">Belum ada pesanan pada tab ini</h3>
@@ -88,17 +256,19 @@ const OrderHistoryPage = () => {
           </p>
           <Link
             to="/menu"
-            className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold shadow-sm"
+            className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold shadow-sm hover:bg-primary-hover transition-colors"
           >
             <span>Pesan Makanan Sekarang</span>
           </Link>
         </div>
       ) : (
+        /* Orders List */
         <div className="flex flex-col gap-4">
           {filteredOrders.map((order) => {
-            const isReady = order.status === "Siap Diambil";
-            const isCooking = order.status === "Sedang Dimasak";
-            const isDone = order.status === "Selesai";
+            const s = String(order.status || order.status_pesanan || '').toLowerCase();
+            const isReady = s === "siap_diambil" || s === "siap diambil";
+            const isCooking = s === "diproses" || s === "sedang dimasak";
+            const isDone = s === "selesai";
 
             return (
               <div
@@ -135,7 +305,7 @@ const OrderHistoryPage = () => {
                       {isReady && <span className="w-2 h-2 rounded-full bg-secondary"></span>}
                       {isCooking && <Clock className="w-3.5 h-3.5" />}
                       {isDone && <CheckCircle2 className="w-3.5 h-3.5 text-primary" />}
-                      <span>{order.status || order.status_pesanan}</span>
+                      <span>{formatOrderStatus(order.status_pesanan || order.status)}</span>
                     </span>
                   </div>
                 </div>
@@ -146,7 +316,7 @@ const OrderHistoryPage = () => {
                     <div key={idx} className="flex items-center justify-between gap-3 text-xs">
                       <div className="flex items-center gap-3 min-w-0">
                         <img
-                          src={item.image || item.foto || "/assets/images/img_04.png"}
+                          src={item.image || "/assets/images/img_04.png"}
                           alt={item.name || item.nama_menu}
                           className="w-12 h-12 rounded-xl object-cover shrink-0 border border-surface-container"
                         />

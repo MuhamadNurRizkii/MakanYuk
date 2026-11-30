@@ -19,8 +19,13 @@ export const AuthProvider = ({ children }) => {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
+      if (event === "SIGNED_OUT" || !session) {
+        setProfile(null);
+        localStorage.removeItem("kantinkita_cart");
+        localStorage.removeItem("kantinkita_orders");
+      }
       setLoading(false);
     });
 
@@ -86,6 +91,8 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = async () => {
+    localStorage.removeItem("kantinkita_cart");
+    localStorage.removeItem("kantinkita_orders");
     const res = await logoutService();
     setSession(null);
     setProfile(null);

@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { getMenuImageUrl } from '../../services/menuService';
 import { 
   Search, 
   Plus, 
@@ -8,29 +9,38 @@ import {
   ArrowRight,
   SlidersHorizontal,
   X,
-  UtensilsCrossed
+  UtensilsCrossed,
+  AlertCircle,
+  RefreshCw,
+  Loader2
 } from 'lucide-react';
 
 const MenuCatalogPage = () => {
-  const { menus, addToCart, cartCount, cartSubtotal } = useApp();
+  const { menus, menusLoading, menusError, fetchMenus, categories, addToCart, cartCount, cartSubtotal } = useApp();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('Semua Menu');
+  const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortBy, setSortBy] = useState('rekomendasi');
 
-  const categories = [
-    { id: 'Semua Menu', label: 'Semua Menu' },
-    { id: 'Nasi & Lauk', label: 'Nasi & Lauk' },
-    { id: 'Mie & Pasta', label: 'Mie & Pasta' },
-    { id: 'Camilan', label: 'Camilan & Gorengan' },
-    { id: 'Minuman', label: 'Minuman' }
-  ];
+  const categoryTabs = useMemo(() => {
+    const list = [{ id: 'all', label: 'Semua Menu' }];
+    if (Array.isArray(categories)) {
+      categories.forEach(c => {
+        list.push({ id: String(c.id_kategori), label: c.nama_kategori });
+      });
+    }
+    return list;
+  }, [categories]);
 
   const filteredMenus = useMemo(() => {
     return menus.filter(item => {
       // Category filter
-      if (selectedCategory !== 'Semua Menu' && item.category !== selectedCategory) {
-        return false;
+      if (selectedCategory !== 'all' && selectedCategory !== 'Semua Menu') {
+        const itemCatId = item.id_kategori || item.categories?.id_kategori;
+        const itemCatName = item.category || item.categories?.nama_kategori;
+        if (String(itemCatId) !== String(selectedCategory) && itemCatName !== selectedCategory) {
+          return false;
+        }
       }
 
       // Search term
@@ -38,7 +48,7 @@ const MenuCatalogPage = () => {
         const query = searchTerm.toLowerCase();
         const name = (item.nama_menu || item.name || '').toLowerCase();
         const desc = (item.deskripsi || item.description || '').toLowerCase();
-        const category = (item.category || '').toLowerCase();
+        const category = (item.category || item.categories?.nama_kategori || '').toLowerCase();
         if (!name.includes(query) && !desc.includes(query) && !category.includes(query)) return false;
       }
 
@@ -108,7 +118,7 @@ const MenuCatalogPage = () => {
 
       {/* Category Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-4 scrollbar-none mb-4">
-        {categories.map((cat) => (
+        {categoryTabs.map((cat) => (
           <button
             key={cat.id}
             onClick={() => setSelectedCategory(cat.id)}
@@ -126,8 +136,37 @@ const MenuCatalogPage = () => {
         </span>
       </div>
 
-      {/* Food Cards Grid */}
-      {filteredMenus.length === 0 ? (
+      {/* Loading State */}
+      {menusLoading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+            <div key={i} className="flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden shadow-sm border border-surface-container animate-pulse">
+              <div className="w-full aspect-[4/3] bg-surface-container"></div>
+              <div className="p-4 flex flex-col gap-2">
+                <div className="h-3 w-16 bg-surface-container rounded"></div>
+                <div className="h-4 w-3/4 bg-surface-container rounded"></div>
+                <div className="h-3 w-full bg-surface-container rounded"></div>
+                <div className="h-8 w-full bg-surface-container rounded mt-2"></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : menusError ? (
+        /* Error State */
+        <div className="p-12 text-center rounded-2xl bg-error-container/20 border border-error-container text-on-surface">
+          <AlertCircle className="w-12 h-12 text-error mx-auto mb-3" />
+          <h3 className="text-base font-bold text-error">Gagal Memuat Menu</h3>
+          <p className="text-sm text-on-surface-variant mt-1">{menusError}</p>
+          <button
+            onClick={fetchMenus}
+            className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary/90 transition-colors shadow-sm"
+          >
+            <RefreshCw className="w-4 h-4" />
+            <span>Coba Muat Ulang</span>
+          </button>
+        </div>
+      ) : filteredMenus.length === 0 ? (
+        /* Food Empty State */
         <div className="p-12 text-center rounded-2xl bg-surface-container-lowest border border-surface-container">
           <UtensilsCrossed className="w-10 h-10 text-on-surface-variant mx-auto mb-2 opacity-50" />
           <p className="text-base font-semibold text-on-surface">Menu tidak ditemukan</p>
@@ -136,11 +175,11 @@ const MenuCatalogPage = () => {
               ? "Belum ada menu yang didaftarkan pada sistem KantinKita."
               : "Coba kata kunci lain atau bersihkan filter pencarian."}
           </p>
-          {(searchTerm || selectedCategory !== 'Semua Menu') && (
+          {(searchTerm || selectedCategory !== 'all') && (
             <button
               onClick={() => {
                 setSearchTerm('');
-                setSelectedCategory('Semua Menu');
+                setSelectedCategory('all');
               }}
               className="mt-4 px-4 py-2 text-xs font-bold text-primary bg-primary-fixed rounded-xl hover:bg-primary-fixed/80"
             >
@@ -150,70 +189,87 @@ const MenuCatalogPage = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {filteredMenus.map((item) => (
-            <div
-              key={item.id || item.id_menu}
-              className="flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden shadow-sm border border-surface-container hover:shadow-md transition-all duration-300 transform hover:-translate-y-1 group"
-            >
-              <div className="relative w-full aspect-[4/3] overflow-hidden bg-surface-container">
-                <Link to={`/menu/${item.id || item.id_menu}`}>
-                  <img
-                    src={item.foto || item.image || "/assets/images/img_04.png"}
-                    alt={item.nama_menu || item.name}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                </Link>
+          {filteredMenus.map((item) => {
+            const categoryName = item.category || item.categories?.nama_kategori || "Menu Kantin";
+            const imgUrl = getMenuImageUrl(item.foto) || item.image || "/assets/images/img_04.png";
+            const isOutOfStock = (item.stok !== undefined && item.stok <= 0) || item.tersedia === false;
 
-                {item.category && (
-                  <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-secondary-container text-on-secondary-container text-[11px] font-bold shadow-sm">
-                    {item.category}
-                  </div>
-                )}
-              </div>
-
-              <div className="p-4 flex flex-col flex-1 justify-between gap-3">
-                <div>
-                  <div className="text-[11px] text-on-surface-variant mb-1">
-                    <span>{item.category}</span>
-                  </div>
-
+            return (
+              <div
+                key={item.id || item.id_menu}
+                className="flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden shadow-sm border border-surface-container hover:shadow-md transition-all duration-300 transform hover:-translate-y-1 group"
+              >
+                <div className="relative w-full aspect-[4/3] overflow-hidden bg-surface-container">
                   <Link to={`/menu/${item.id || item.id_menu}`}>
-                    <h3 className="text-sm font-bold text-on-surface line-clamp-1 hover:text-primary transition-colors">
-                      {item.nama_menu || item.name}
-                    </h3>
+                    <img
+                      src={imgUrl}
+                      alt={item.nama_menu || item.name}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
                   </Link>
-                  <p className="text-xs text-on-surface-variant line-clamp-2 mt-1 leading-relaxed">
-                    {item.deskripsi || item.description}
-                  </p>
-                </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-surface-container">
-                  <div className="flex flex-col">
-                    <span className="text-[10px] text-on-surface-variant">Harga</span>
-                    <span className="text-base font-bold text-secondary">
-                      Rp {(item.harga || item.price).toLocaleString('id-ID')}
-                    </span>
+                  <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-secondary-container text-on-secondary-container text-[11px] font-bold shadow-sm">
+                    {categoryName}
                   </div>
 
-                  <div className="flex items-center gap-1.5">
-                    <Link
-                      to={`/menu/${item.id || item.id_menu}`}
-                      className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-primary hover:bg-surface-container transition-colors"
-                    >
-                      Detail
+                  {isOutOfStock && (
+                    <div className="absolute inset-0 bg-inverse-surface/60 backdrop-blur-[2px] flex items-center justify-center">
+                      <span className="px-3 py-1 rounded-full bg-error text-on-error text-xs font-extrabold uppercase tracking-wider">
+                        Habis
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-4 flex flex-col flex-1 justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] text-on-surface-variant mb-1">
+                      <span>{categoryName}</span>
+                    </div>
+
+                    <Link to={`/menu/${item.id || item.id_menu}`}>
+                      <h3 className="text-sm font-bold text-on-surface line-clamp-1 hover:text-primary transition-colors">
+                        {item.nama_menu || item.name}
+                      </h3>
                     </Link>
-                    <button
-                      onClick={() => addToCart(item, 1)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-container text-on-primary text-xs font-semibold rounded-xl hover:bg-primary transition-colors shadow-sm active:scale-95"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Pesan</span>
-                    </button>
+                    <p className="text-xs text-on-surface-variant line-clamp-2 mt-1 leading-relaxed">
+                      {item.deskripsi || item.description}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-surface-container">
+                    <div className="flex flex-col">
+                      <span className="text-[10px] text-on-surface-variant">Harga</span>
+                      <span className="text-base font-bold text-secondary">
+                        Rp {Number(item.harga || item.price || 0).toLocaleString('id-ID')}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        to={`/menu/${item.id || item.id_menu}`}
+                        className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-primary hover:bg-surface-container transition-colors"
+                      >
+                        Detail
+                      </Link>
+                      <button
+                        onClick={() => addToCart(item, 1)}
+                        disabled={isOutOfStock}
+                        className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors shadow-sm active:scale-95 ${
+                          isOutOfStock
+                            ? 'bg-surface-container text-on-surface-variant cursor-not-allowed opacity-60'
+                            : 'bg-primary-container text-on-primary hover:bg-primary'
+                        }`}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{isOutOfStock ? 'Habis' : 'Pesan'}</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

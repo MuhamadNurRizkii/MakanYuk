@@ -7,6 +7,7 @@ import {
   Utensils, 
   ShoppingBag, 
   PlusCircle, 
+  FolderTree, 
   ArrowLeft, 
   Store, 
   Bell, 
@@ -53,7 +54,10 @@ const SellerLayout = () => {
     return false;
   };
 
-  const activeOrdersCount = orders.filter(o => o.status !== 'Selesai' && o.status !== 'Dibatalkan').length;
+  const activeOrdersCount = orders.filter(o => {
+    const s = String(o.status || o.status_pesanan || '').toLowerCase();
+    return s !== 'selesai' && s !== 'dibatalkan';
+  }).length;
 
   return (
     <div className="min-h-screen flex bg-surface-container-low text-on-surface">
@@ -106,6 +110,18 @@ const SellerLayout = () => {
             >
               <Utensils className="w-4 h-4" />
               <span>Kelola Menu</span>
+            </Link>
+
+            <Link
+              to="/seller/categories"
+              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-lg text-sm transition-all ${
+                isActive('/seller/categories')
+                  ? 'bg-primary-container text-on-primary font-semibold shadow-sm'
+                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+              }`}
+            >
+              <FolderTree className="w-4 h-4" />
+              <span>Kelola Kategori</span>
             </Link>
 
             <Link
@@ -199,6 +215,7 @@ const SellerLayout = () => {
               <h1 className="text-lg md:text-xl font-bold text-primary font-headline-sm">
                 {location.pathname.includes('/menu/add') ? 'Tambah Menu Baru' :
                  location.pathname.includes('/menu/') && location.pathname.includes('/edit') ? 'Edit Menu Kantin' :
+                 location.pathname.includes('/categories') ? 'Kelola Kategori Menu' :
                  location.pathname.includes('/menu') ? 'Kelola Menu Makanan' :
                  location.pathname.includes('/orders/') ? 'Detail Pesanan' :
                  location.pathname.includes('/orders') ? 'Kelola Pesanan Masuk' :
@@ -213,6 +230,21 @@ const SellerLayout = () => {
               <span className={`w-2 h-2 rounded-full ${isStoreOpen ? 'bg-primary' : 'bg-outline'}`}></span>
               <span>{isStoreOpen ? 'Menerima Pesanan' : 'Istirahat / Tutup'}</span>
             </div>
+
+            {/* Notification Bell with Realtime Badge */}
+            <Link
+              to="/seller/orders"
+              title="Notifikasi Pesanan Masuk"
+              className="relative p-2 rounded-xl bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface"
+            >
+              <Bell className="w-5 h-5 text-on-surface-variant" />
+              {activeOrdersCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-secondary text-on-secondary text-[10px] font-bold shadow">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-50"></span>
+                  <span className="relative">{activeOrdersCount}</span>
+                </span>
+              )}
+            </Link>
 
             <Link
               to="/"
@@ -265,12 +297,27 @@ const SellerLayout = () => {
                     <span>Kelola Menu</span>
                   </Link>
                   <Link
-                    to="/seller/orders"
+                    to="/seller/categories"
                     onClick={() => setMobileMenuOpen(false)}
                     className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-surface-container"
                   >
-                    <ShoppingBag className="w-4 h-4" />
-                    <span>Kelola Pesanan</span>
+                    <FolderTree className="w-4 h-4" />
+                    <span>Kelola Kategori</span>
+                  </Link>
+                  <Link
+                    to="/seller/orders"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-surface-container"
+                  >
+                    <div className="flex items-center gap-3">
+                      <ShoppingBag className="w-4 h-4" />
+                      <span>Kelola Pesanan</span>
+                    </div>
+                    {activeOrdersCount > 0 && (
+                      <span className="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-bold">
+                        {activeOrdersCount}
+                      </span>
+                    )}
                   </Link>
                   <Link
                     to="/seller/menu/add"

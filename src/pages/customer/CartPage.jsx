@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { useAuth } from '../../context/authContext';
 import { PICKUP_TIME_SLOTS } from '../../data/mockData';
 import { 
   Trash2, 
@@ -12,17 +13,75 @@ import {
   ShoppingBag, 
   CheckCircle2, 
   ChevronRight,
-  ShieldCheck
+  ShieldCheck,
+  Loader2,
+  AlertTriangle
 } from 'lucide-react';
 
 const CartPage = () => {
   const navigate = useNavigate();
-  const { cart, updateCartQty, removeFromCart, cartSubtotal, cartCount } = useApp();
+  const { session } = useAuth();
+  const { 
+    cart, 
+    cartLoading, 
+    updateCartQty, 
+    removeFromCart, 
+    clearCart, 
+    cartSubtotal, 
+    cartCount,
+    showToast 
+  } = useApp();
 
   const [pickupSlot, setPickupSlot] = useState(PICKUP_TIME_SLOTS[1] || "Istirahat Siang (12:00 - 12:45)");
   const [notes, setNotes] = useState("");
+  const [isUpdatingId, setIsUpdatingId] = useState(null);
 
   const totalPayment = cartSubtotal;
+
+  const handleUpdateQty = async (cartId, delta) => {
+    setIsUpdatingId(cartId);
+    try {
+      await updateCartQty(cartId, delta);
+    } finally {
+      setIsUpdatingId(null);
+    }
+  };
+
+  const handleRemoveItem = async (cartId) => {
+    setIsUpdatingId(cartId);
+    try {
+      await removeFromCart(cartId);
+    } finally {
+      setIsUpdatingId(null);
+    }
+  };
+
+  const handleClearCart = async () => {
+    if (window.confirm("Kosongkan semua item di keranjang?")) {
+      await clearCart();
+      showToast("Keranjang telah dikosongkan.", "info");
+    }
+  };
+
+  const hasUnavailableItems = cart.some(item => item.is_available === false);
+
+  const handleProceedToCheckout = () => {
+    if (hasUnavailableItems) {
+      showToast("Terdapat menu yang stoknya tidak mencukupi atau habis.", "error");
+      return;
+    }
+    navigate('/checkout', { state: { pickupSlot, notes, totalPayment } });
+  };
+
+  if (cartLoading && cart.length === 0) {
+    return (
+      <div className="max-w-[800px] mx-auto px-4 py-24 text-center">
+        <Loader2 className="w-10 h-10 text-primary animate-spin mx-auto mb-3" />
+        <h2 className="text-base font-bold text-on-surface">Memuat Keranjang...</h2>
+        <p className="text-xs text-on-surface-variant mt-1">Mengambil data keranjang dari server.</p>
+      </div>
+    );
+  }
 
   if (cart.length === 0) {
     return (
@@ -56,14 +115,32 @@ const CartPage = () => {
         <span className="text-on-surface font-semibold">Keranjang Belanja</span>
       </nav>
 
-      <div className="flex flex-col gap-1 mb-6">
-        <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline-md">
-          Keranjang Belanja KantinKita
-        </h1>
-        <p className="text-sm text-on-surface-variant">
-          Periksa kembali rincian pesanan dan tentukan waktu pengambilan di counter kantin.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline-md">
+            Keranjang Belanja KantinKita
+          </h1>
+          <p className="text-sm text-on-surface-variant">
+            Periksa kembali rincian pesanan dan tentukan waktu pengambilan di counter kantin.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleClearCart}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-error hover:bg-error-container/30 rounded-xl transition-colors w-fit"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          <span>Kosongkan Keranjang</span>
+        </button>
       </div>
+
+      {hasUnavailableItems && (
+        <div className="mb-6 p-4 rounded-2xl bg-error-container text-on-error-container text-xs flex items-center gap-3 border border-error/20">
+          <AlertTriangle className="w-5 h-5 text-error shrink-0" />
+          <span>Beberapa menu di keranjang Anda sedang habis atau melebihi sisa stok loket. Harap sesuaikan porsi sebelum lanjut checkout.</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Cart Items & Pickup slot */}
@@ -84,64 +161,90 @@ const CartPage = () => {
 
           {/* Cart Item Cards List */}
           <div className="flex flex-col gap-3">
-            {cart.map((item) => (
-              <div
-                key={item.cartId}
-                className="p-4 rounded-2xl bg-surface-container-lowest border border-surface-container shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <img
-                    src={item.image || "/assets/images/img_04.png"}
-                    alt={item.name}
-                    className="w-16 h-16 rounded-xl object-cover border border-surface-container shrink-0"
-                  />
-                  <div className="flex flex-col min-w-0">
-                    <h4 className="text-sm font-bold text-on-surface truncate">{item.name}</h4>
-                    {item.notes && (
-                      <p className="text-xs text-on-surface-variant line-clamp-1 mt-0.5">
-                        Catatan: {item.notes}
-                      </p>
-                    )}
-                    <span className="text-xs font-bold text-secondary mt-1">
-                      Rp {item.price.toLocaleString('id-ID')} / porsi
+            {cart.map((item) => {
+              const currentId = item.id_cart_item || item.cartId;
+              const isItemBusy = isUpdatingId === currentId;
+              const isUnavailable = item.is_available === false;
+
+              return (
+                <div
+                  key={currentId}
+                  className={`p-4 rounded-2xl bg-surface-container-lowest border shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all ${
+                    isUnavailable ? 'border-error/40 bg-error-container/10' : 'border-surface-container'
+                  }`}
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <img
+                      src={item.image || "/assets/images/img_04.png"}
+                      alt={item.name}
+                      onError={(e) => { e.target.src = "/assets/images/img_04.png"; }}
+                      className="w-16 h-16 rounded-xl object-cover border border-surface-container shrink-0"
+                    />
+                    <div className="flex flex-col min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-sm font-bold text-on-surface truncate">{item.name}</h4>
+                        {isUnavailable && (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-error text-on-error shrink-0">
+                            Stok Habis / Kurang
+                          </span>
+                        )}
+                      </div>
+                      {item.notes && (
+                        <p className="text-xs text-on-surface-variant line-clamp-1 mt-0.5">
+                          Catatan: {item.notes}
+                        </p>
+                      )}
+                      <span className="text-xs font-bold text-secondary mt-1">
+                        Rp {Number(item.price || 0).toLocaleString('id-ID')} / porsi
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between w-full sm:w-auto gap-4 pt-2 sm:pt-0 border-t sm:border-0 border-surface-container">
+                    {/* Quantity Stepper */}
+                    <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-surface-container">
+                      <button
+                        type="button"
+                        disabled={isItemBusy}
+                        onClick={() => handleUpdateQty(currentId, -1)}
+                        className="w-6 h-6 rounded-lg bg-surface-container-lowest flex items-center justify-center text-on-surface hover:bg-surface-container-high font-bold disabled:opacity-50"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+
+                      <span className="text-xs font-bold w-6 text-center">
+                        {isItemBusy ? <Loader2 className="w-3 h-3 animate-spin mx-auto text-primary" /> : item.quantity}
+                      </span>
+
+                      <button
+                        type="button"
+                        disabled={isItemBusy}
+                        onClick={() => handleUpdateQty(currentId, 1)}
+                        className="w-6 h-6 rounded-lg bg-surface-container-lowest flex items-center justify-center text-on-surface hover:bg-surface-container-high font-bold disabled:opacity-50"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    {/* Subtotal Item Price */}
+                    <span className="text-sm font-bold text-on-surface min-w-[75px] text-right">
+                      Rp {Number((item.price || 0) * item.quantity).toLocaleString('id-ID')}
                     </span>
-                  </div>
-                </div>
 
-                <div className="flex items-center justify-between w-full sm:w-auto gap-4 pt-2 sm:pt-0 border-t sm:border-0 border-surface-container">
-                  {/* Quantity Stepper */}
-                  <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-surface-container">
+                    {/* Delete button */}
                     <button
-                      onClick={() => updateCartQty(item.cartId, -1)}
-                      className="w-6 h-6 rounded-lg bg-surface-container-lowest flex items-center justify-center text-on-surface hover:bg-surface-container-high font-bold"
+                      type="button"
+                      disabled={isItemBusy}
+                      onClick={() => handleRemoveItem(currentId)}
+                      className="p-1.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-error-container/20 transition-colors disabled:opacity-50"
+                      title="Hapus Item"
                     >
-                      <Minus className="w-3.5 h-3.5" />
-                    </button>
-                    <span className="text-xs font-bold w-6 text-center">{item.quantity}</span>
-                    <button
-                      onClick={() => updateCartQty(item.cartId, 1)}
-                      className="w-6 h-6 rounded-lg bg-surface-container-lowest flex items-center justify-center text-on-surface hover:bg-surface-container-high font-bold"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
-
-                  {/* Subtotal Item Price */}
-                  <span className="text-sm font-bold text-on-surface min-w-[70px] text-right">
-                    Rp {(item.price * item.quantity).toLocaleString('id-ID')}
-                  </span>
-
-                  {/* Delete button */}
-                  <button
-                    onClick={() => removeFromCart(item.cartId)}
-                    className="p-1.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-error-container/20 transition-colors"
-                    title="Hapus Item"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Estimasi Jam Pengambilan (Pickup Time) */}
@@ -214,10 +317,10 @@ const CartPage = () => {
 
             {/* Checkout Button */}
             <button
-              onClick={() => {
-                navigate('/checkout', { state: { pickupSlot, notes, totalPayment } });
-              }}
-              className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-primary-container text-on-primary font-bold text-sm shadow-md hover:bg-primary transition-all active:scale-95"
+              type="button"
+              onClick={handleProceedToCheckout}
+              disabled={hasUnavailableItems}
+              className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-primary-container text-on-primary font-bold text-sm shadow-md hover:bg-primary transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span>Lanjut ke Pembayaran</span>
               <ArrowRight className="w-4 h-4" />
