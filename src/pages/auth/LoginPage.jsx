@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/authContext';
 import { useApp } from '../../context/AppContext';
 import { 
   Mail, 
@@ -7,38 +8,76 @@ import {
   Eye, 
   EyeOff, 
   ArrowRight, 
-  Store, 
-  GraduationCap,
-  ShieldCheck,
-  CheckCircle2
+  AlertCircle,
+  Loader2
 } from 'lucide-react';
 
 const LoginPage = () => {
   const navigate = useNavigate();
-  const { login } = useApp();
+  const location = useLocation();
+  const { login: authLogin, session } = useAuth();
+  const { showToast } = useApp();
 
-  const [identifier, setIdentifier] = useState('dimas.prasetyo@mhs.ac.id');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const role = login(identifier, password);
-    if (role === 'seller') {
-      navigate('/seller/dashboard');
-    } else {
+  // If already logged in, redirect
+  React.useEffect(() => {
+    if (session) {
       navigate('/');
     }
-  };
+  }, [session, navigate]);
 
-  const handleQuickDemo = (role) => {
-    if (role === 'seller') {
-      setIdentifier('penjual@kantinkita.com');
-      setPassword('seller123');
-    } else {
-      setIdentifier('dimas.prasetyo@mhs.ac.id');
-      setPassword('mhs123');
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMessage('');
+
+    if (!email.trim() || !password) {
+      setErrorMessage('Silakan masukkan email dan kata sandi.');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { data, error } = await authLogin({ email: email.trim(), password });
+
+      if (error) {
+        let msg = error.message;
+        if (msg.includes('Invalid login credentials')) {
+          msg = 'Email atau kata sandi yang Anda masukkan salah.';
+        } else if (msg.includes('Email not confirmed')) {
+          msg = 'Email Anda belum dikonfirmasi. Silakan periksa inbox email Anda.';
+        }
+        setErrorMessage(msg);
+        showToast(msg, 'error');
+        setLoading(false);
+        return;
+      }
+
+      showToast('Berhasil masuk ke akun!', 'success');
+
+      // Check destination or role
+      const isSeller = email.includes('penjual') || email.includes('seller') || email.includes('kantin');
+      const from = location.state?.from?.pathname;
+      if (from) {
+        navigate(from, { replace: true });
+      } else if (isSeller) {
+        navigate('/seller/dashboard');
+      } else {
+        navigate('/');
+      }
+    } catch (err) {
+      console.error('Error saat login:', err);
+      const msg = err.message || 'Terjadi kesalahan saat masuk. Coba lagi.';
+      setErrorMessage(msg);
+      showToast(msg, 'error');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -59,42 +98,25 @@ const LoginPage = () => {
           </p>
         </div>
 
-        {/* Quick Demo Selector */}
-        <div className="p-3 rounded-2xl bg-surface-container-low border border-surface-container flex items-center justify-between text-xs">
-          <span className="text-on-surface-variant font-medium">Pilihan Demo Akun:</span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('student')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
-                !identifier.includes('penjual') ? 'bg-primary-container text-on-primary' : 'bg-surface-container text-on-surface'
-              }`}
-            >
-              Mahasiswa
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('seller')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
-                identifier.includes('penjual') ? 'bg-secondary text-on-secondary' : 'bg-surface-container text-on-surface'
-              }`}
-            >
-              Mitra Kantin
-            </button>
+        {/* Error Alert Box */}
+        {errorMessage && (
+          <div className="p-3.5 rounded-xl bg-error-container text-on-error-container text-xs flex items-center gap-2.5 border border-error/20">
+            <AlertCircle className="w-4 h-4 text-error shrink-0" />
+            <span>{errorMessage}</span>
           </div>
-        </div>
+        )}
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-xs">
           <div className="flex flex-col gap-1.5">
-            <label className="font-semibold text-on-surface">Email Kampus / No. WhatsApp</label>
+            <label className="font-semibold text-on-surface">Email Terdaftar</label>
             <div className="relative">
               <Mail className="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" />
               <input
-                type="text"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="nama@mhs.ac.id atau 0812xxxx"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="nama@email.com"
                 required
                 className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface text-xs focus:outline-none focus:ring-2 focus:ring-primary"
               />
@@ -102,12 +124,7 @@ const LoginPage = () => {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
-              <label className="font-semibold text-on-surface">Password</label>
-              <a href="#" className="text-primary hover:underline font-semibold text-[11px]">
-                Lupa Password?
-              </a>
-            </div>
+            <label className="font-semibold text-on-surface">Kata Sandi</label>
             <div className="relative">
               <Lock className="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -142,30 +159,22 @@ const LoginPage = () => {
 
           <button
             type="submit"
-            className="w-full py-3 rounded-xl bg-primary-container text-on-primary font-bold text-sm shadow-md hover:bg-primary transition-all active:scale-95 flex items-center justify-center gap-2"
+            disabled={loading}
+            className="w-full py-3 rounded-xl bg-primary-container text-on-primary font-bold text-sm shadow-md hover:bg-primary transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            <span>Masuk ke Akun</span>
-            <ArrowRight className="w-4 h-4" />
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Memproses Masuk...</span>
+              </>
+            ) : (
+              <>
+                <span>Masuk ke Akun</span>
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
           </button>
         </form>
-
-        {/* SSO Button */}
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex-1 h-px bg-surface-container"></div>
-            <span className="text-[11px] text-on-surface-variant">atau</span>
-            <div className="flex-1 h-px bg-surface-container"></div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => handleQuickDemo('student')}
-            className="w-full py-2.5 rounded-xl border border-outline-variant/30 text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors flex items-center justify-center gap-2"
-          >
-            <GraduationCap className="w-4 h-4 text-primary" />
-            <span>Masuk dengan SSO Kampus</span>
-          </button>
-        </div>
 
         {/* Footer Link */}
         <div className="text-center text-xs text-on-surface-variant">

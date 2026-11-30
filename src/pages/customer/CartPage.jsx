@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { PICKUP_TIME_SLOTS } from '../../data/mockData';
 import { 
   Trash2, 
   Plus, 
@@ -9,8 +10,6 @@ import {
   Clock, 
   Store, 
   ShoppingBag, 
-  Tag, 
-  AlertCircle, 
   CheckCircle2, 
   ChevronRight,
   ShieldCheck
@@ -18,27 +17,12 @@ import {
 
 const CartPage = () => {
   const navigate = useNavigate();
-  const { cart, updateCartQty, removeFromCart, cartSubtotal, cartCount, showToast } = useApp();
+  const { cart, updateCartQty, removeFromCart, cartSubtotal, cartCount } = useApp();
 
-  const [pickupSlot, setPickupSlot] = useState("Istirahat Siang (12:00 - 12:45)");
-  const [promoCode, setPromoCode] = useState("");
-  const [discount, setDiscount] = useState(2000); // Default promo applied
-  const [promoApplied, setPromoApplied] = useState(true);
+  const [pickupSlot, setPickupSlot] = useState(PICKUP_TIME_SLOTS[1] || "Istirahat Siang (12:00 - 12:45)");
   const [notes, setNotes] = useState("");
 
-  const serviceFee = 1000;
-  const totalPayment = Math.max(0, cartSubtotal - (promoApplied ? discount : 0) + serviceFee);
-
-  const applyPromo = (e) => {
-    e.preventDefault();
-    if (promoCode.trim().toUpperCase() === 'HEMATKAMPUS' || promoCode.trim().toUpperCase() === 'KANTINKITA') {
-      setDiscount(3000);
-      setPromoApplied(true);
-      showToast("Voucher HEMATKAMPUS berhasil dipasang! Hemat Rp 3.000");
-    } else if (promoCode.trim()) {
-      showToast("Kode voucher tidak valid atau sudah kadaluarsa", "error");
-    }
-  };
+  const totalPayment = cartSubtotal;
 
   if (cart.length === 0) {
     return (
@@ -89,7 +73,7 @@ const CartPage = () => {
             <div className="flex items-center gap-2.5">
               <Store className="w-5 h-5 text-secondary" />
               <div>
-                <h3 className="text-sm font-bold text-on-surface">Warung Bu Siti</h3>
+                <h3 className="text-sm font-bold text-on-surface">KantinKita</h3>
                 <p className="text-xs text-on-surface-variant">Loket Kantin Utama • Lantai 1</p>
               </div>
             </div>
@@ -107,19 +91,19 @@ const CartPage = () => {
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <img
-                    src={item.image}
+                    src={item.image || "/assets/images/img_04.png"}
                     alt={item.name}
                     className="w-16 h-16 rounded-xl object-cover border border-surface-container shrink-0"
                   />
                   <div className="flex flex-col min-w-0">
                     <h4 className="text-sm font-bold text-on-surface truncate">{item.name}</h4>
-                    {item.optionsText && (
+                    {item.notes && (
                       <p className="text-xs text-on-surface-variant line-clamp-1 mt-0.5">
-                        {item.optionsText}
+                        Catatan: {item.notes}
                       </p>
                     )}
                     <span className="text-xs font-bold text-secondary mt-1">
-                      Rp {(item.price + (item.extraPrice || 0)).toLocaleString('id-ID')} / porsi
+                      Rp {item.price.toLocaleString('id-ID')} / porsi
                     </span>
                   </div>
                 </div>
@@ -144,7 +128,7 @@ const CartPage = () => {
 
                   {/* Subtotal Item Price */}
                   <span className="text-sm font-bold text-on-surface min-w-[70px] text-right">
-                    Rp {((item.price + (item.extraPrice || 0)) * item.quantity).toLocaleString('id-ID')}
+                    Rp {(item.price * item.quantity).toLocaleString('id-ID')}
                   </span>
 
                   {/* Delete button */}
@@ -171,12 +155,7 @@ const CartPage = () => {
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              {[
-                "Istirahat 1 (10:00 - 10:30)",
-                "Istirahat Siang (12:00 - 12:45)",
-                "Jeda Kuliah Sore (14:30 - 15:00)",
-                "Segera / 15 Menit Lagi"
-              ].map((slot, idx) => (
+              {PICKUP_TIME_SLOTS.map((slot, idx) => (
                 <button
                   key={idx}
                   type="button"
@@ -196,7 +175,7 @@ const CartPage = () => {
 
           {/* Catatan untuk Pesanan */}
           <div className="p-5 rounded-2xl bg-surface-container-lowest border border-surface-container shadow-sm flex flex-col gap-2">
-            <h3 className="text-sm font-bold text-on-surface">Catatan Tambahan untuk Kasir / Dapur</h3>
+            <h3 className="text-sm font-bold text-on-surface">Catatan Tambahan untuk Kasir / Dapur (Opsional)</h3>
             <textarea
               rows={2}
               value={notes}
@@ -214,53 +193,12 @@ const CartPage = () => {
               Ringkasan Pembayaran
             </h3>
 
-            {/* Voucher Code Form */}
-            <form onSubmit={applyPromo} className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <Tag className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-                <input
-                  type="text"
-                  value={promoCode}
-                  onChange={(e) => setPromoCode(e.target.value)}
-                  placeholder="Kode: HEMATKAMPUS"
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface uppercase font-medium focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-xl bg-surface-container-high text-primary hover:bg-primary hover:text-on-primary text-xs font-bold transition-colors"
-              >
-                Gunakan
-              </button>
-            </form>
-
-            {promoApplied && (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-primary-fixed/20 text-primary text-xs font-medium">
-                <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
-                <span>Promo Mahasiswa Aktif Hemat Rp {discount.toLocaleString('id-ID')}</span>
-              </div>
-            )}
-
             {/* Price Calculations */}
             <div className="flex flex-col gap-2.5 text-xs text-on-surface-variant border-t border-surface-container pt-3">
               <div className="flex items-center justify-between">
                 <span>Subtotal ({cartCount} item)</span>
                 <span className="font-semibold text-on-surface">
                   Rp {cartSubtotal.toLocaleString('id-ID')}
-                </span>
-              </div>
-
-              {promoApplied && (
-                <div className="flex items-center justify-between text-primary font-semibold">
-                  <span>Diskon Promo Kampus</span>
-                  <span>- Rp {discount.toLocaleString('id-ID')}</span>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between">
-                <span>Biaya Layanan & Pemeliharaan</span>
-                <span className="font-semibold text-on-surface">
-                  Rp {serviceFee.toLocaleString('id-ID')}
                 </span>
               </div>
 
@@ -277,7 +215,7 @@ const CartPage = () => {
             {/* Checkout Button */}
             <button
               onClick={() => {
-                navigate('/checkout', { state: { pickupSlot, notes, discount, totalPayment } });
+                navigate('/checkout', { state: { pickupSlot, notes, totalPayment } });
               }}
               className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-primary-container text-on-primary font-bold text-sm shadow-md hover:bg-primary transition-all active:scale-95"
             >

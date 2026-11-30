@@ -1,50 +1,106 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/authContext';
 import { useApp } from '../../context/AppContext';
 import { 
   User, 
   Mail, 
   Phone, 
   Lock, 
-  GraduationCap, 
   ArrowRight, 
+  AlertCircle, 
   CheckCircle2, 
   Eye, 
-  EyeOff 
+  EyeOff,
+  Loader2
 } from 'lucide-react';
 
 const RegisterPage = () => {
   const navigate = useNavigate();
-  const { register, showToast } = useApp();
+  const { register: authRegister, session } = useAuth();
+  const { showToast } = useApp();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [dept, setDept] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [agreed, setAgreed] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [successInfo, setSuccessInfo] = useState('');
 
-  const handleSubmit = (e) => {
+  // If already logged in, redirect
+  React.useEffect(() => {
+    if (session) {
+      navigate('/');
+    }
+  }, [session, navigate]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMessage('');
+    setSuccessInfo('');
+
+    if (password.length < 6) {
+      setErrorMessage("Kata sandi minimal harus 6 karakter.");
+      return;
+    }
+
     if (password !== confirmPassword) {
-      showToast("Kata sandi konfirmasi tidak cocok!", "error");
+      setErrorMessage("Konfirmasi kata sandi tidak cocok.");
       return;
     }
+
     if (!agreed) {
-      showToast("Silakan setujui syarat & ketentuan terlebih dahulu", "error");
+      setErrorMessage("Silakan setujui syarat & ketentuan layanan terlebih dahulu.");
       return;
     }
 
-    register({
-      name,
-      email,
-      phone,
-      dept
-    });
+    setLoading(true);
 
-    navigate('/');
+    try {
+      const { data, error } = await authRegister({
+        nama: name,
+        email,
+        noHp: phone,
+        password
+      });
+
+      if (error) {
+        let msg = error.message;
+        if (msg.includes('User already registered')) {
+          msg = 'Email ini sudah terdaftar. Silakan gunakan email lain atau langsung masuk.';
+        } else if (msg.includes('Password should be at least')) {
+          msg = 'Kata sandi minimal harus 6 karakter.';
+        }
+        setErrorMessage(msg);
+        showToast(msg, 'error');
+        setLoading(false);
+        return;
+      }
+
+      showToast("Pendaftaran berhasil!", "success");
+
+      // Check if email confirmation is required
+      if (data?.user && !data?.session) {
+        setSuccessInfo("Akun berhasil dibuat! Silakan periksa inbox email Anda untuk verifikasi atau silakan masuk.");
+        setTimeout(() => {
+          navigate('/login');
+        }, 3000);
+      } else {
+        showToast("Selamat datang di KantinKita!", "success");
+        navigate('/');
+      }
+    } catch (err) {
+      console.error('Error saat registrasi:', err);
+      const msg = err.message || 'Terjadi kesalahan saat mendaftar. Coba lagi.';
+      setErrorMessage(msg);
+      showToast(msg, 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -60,9 +116,25 @@ const RegisterPage = () => {
             Daftar Akun Baru
           </h1>
           <p className="text-xs text-on-surface-variant max-w-xs">
-            Daftarkan akunmu untuk pesan makan siang lebih praktis dan nikmati diskon khusus mahasiswa.
+            Daftarkan akunmu untuk pesan makan siang lebih praktis dan nikmati pickup bebas antre.
           </p>
         </div>
+
+        {/* Error Alert Box */}
+        {errorMessage && (
+          <div className="p-3.5 rounded-xl bg-error-container text-on-error-container text-xs flex items-center gap-2.5 border border-error/20">
+            <AlertCircle className="w-4 h-4 text-error shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
+
+        {/* Success Alert Box */}
+        {successInfo && (
+          <div className="p-3.5 rounded-xl bg-primary-fixed/30 text-primary text-xs flex items-center gap-2.5 border border-primary/20">
+            <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
+            <span>{successInfo}</span>
+          </div>
+        )}
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 text-xs">
@@ -74,7 +146,7 @@ const RegisterPage = () => {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Contoh: Dimas Prasetyo"
+                placeholder="Nama lengkap Anda"
                 required
                 className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
               />
@@ -89,7 +161,22 @@ const RegisterPage = () => {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="dimas@mhs.ac.id"
+                placeholder="dimas@email.com"
+                required
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="font-semibold text-on-surface">No. WhatsApp / HP</label>
+            <div className="relative">
+              <Phone className="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="081234567890"
                 required
                 className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
               />
@@ -98,38 +185,7 @@ const RegisterPage = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <label className="font-semibold text-on-surface">No. WhatsApp</label>
-              <div className="relative">
-                <Phone className="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="0812xxxx"
-                  required
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label className="font-semibold text-on-surface">Program Studi</label>
-              <div className="relative">
-                <GraduationCap className="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={dept}
-                  onChange={(e) => setDept(e.target.value)}
-                  placeholder="Informatika 2023"
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1">
-              <label className="font-semibold text-on-surface">Kata Sandi</label>
+              <label className="font-semibold text-on-surface">Kata Sandi (min. 6 karakter)</label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -138,6 +194,7 @@ const RegisterPage = () => {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   required
+                  minLength={6}
                   className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                 />
                 <button
@@ -160,6 +217,7 @@ const RegisterPage = () => {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••"
                   required
+                  minLength={6}
                   className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
@@ -180,10 +238,20 @@ const RegisterPage = () => {
 
           <button
             type="submit"
-            className="w-full py-3 rounded-xl bg-primary-container text-on-primary font-bold text-sm shadow-md hover:bg-primary transition-all active:scale-95 flex items-center justify-center gap-2 mt-2"
+            disabled={loading}
+            className="w-full py-3 rounded-xl bg-primary-container text-on-primary font-bold text-sm shadow-md hover:bg-primary transition-all active:scale-95 flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
           >
-            <span>Daftar Akun Baru</span>
-            <ArrowRight className="w-4 h-4" />
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Mendaftarkan Akun...</span>
+              </>
+            ) : (
+              <>
+                <span>Daftar Akun Baru</span>
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
           </button>
         </form>
 

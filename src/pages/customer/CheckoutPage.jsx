@@ -1,44 +1,43 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { useAuth } from '../../context/authContext';
 import { 
   ArrowLeft, 
   MapPin, 
   Clock, 
   User, 
   Phone, 
-  GraduationCap, 
   QrCode, 
   Banknote, 
   CheckCircle2, 
   ShieldCheck, 
   ChevronRight,
-  Store,
-  Sparkles
+  Store
 } from 'lucide-react';
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { cart, cartSubtotal, user, createOrder, showToast } = useApp();
+  const { cart, cartSubtotal, createOrder, showToast } = useApp();
+  const { user: authUser, profile } = useAuth();
+
+  const defaultName = profile?.nama || authUser?.user_metadata?.nama || "";
+  const defaultPhone = profile?.no_hp || authUser?.user_metadata?.no_hp || "";
 
   const stateData = location.state || {};
   const pickupSlot = stateData.pickupSlot || "Istirahat Siang (12:00 - 12:45)";
-  const discount = stateData.discount || 2000;
-  const serviceFee = 1000;
-  const totalPayment = stateData.totalPayment || Math.max(0, cartSubtotal - discount + serviceFee);
+  const totalPayment = stateData.totalPayment || cartSubtotal;
 
   const [paymentMethod, setPaymentMethod] = useState("qris"); // "qris" or "cash"
-  const [selectedWallet, setSelectedWallet] = useState("bca");
-  const [customerName, setCustomerName] = useState(user.name || "Dimas Prasetyo");
-  const [customerPhone, setCustomerPhone] = useState(user.phone || "0812-3456-7890");
-  const [customerDept, setCustomerDept] = useState("Teknik Informatika 2023");
+  const [customerName, setCustomerName] = useState(defaultName);
+  const [customerPhone, setCustomerPhone] = useState(defaultPhone);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handlePlaceOrder = (e) => {
     e.preventDefault();
-    if (!customerName || !customerPhone) {
-      showToast("Mohon lengkapi data pemesan", "error");
+    if (!customerName.trim() || !customerPhone.trim()) {
+      showToast("Mohon lengkapi nama dan nomor WhatsApp pemesan", "error");
       return;
     }
 
@@ -46,21 +45,19 @@ const CheckoutPage = () => {
     setTimeout(() => {
       const orderId = createOrder({
         pickupTime: pickupSlot,
-        customerName,
-        customerPhone,
-        customerDept,
-        paymentMethod: paymentMethod === 'qris' ? `QRIS (${selectedWallet.toUpperCase()})` : 'Tunai di Kasir',
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        paymentMethod: paymentMethod === 'qris' ? 'QRIS' : 'Tunai di Kasir',
+        status_pembayaran: paymentMethod === 'qris' ? 'Lunas' : 'Belum Bayar',
         items: [...cart],
         subtotal: cartSubtotal,
-        discount,
-        serviceFee,
         total: totalPayment,
         notes: stateData.notes || ""
       });
 
       setIsSubmitting(false);
       navigate('/orders', { state: { newOrderId: orderId } });
-    }, 800);
+    }, 600);
   };
 
   if (cart.length === 0) {
@@ -102,7 +99,7 @@ const CheckoutPage = () => {
           <div className="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container shadow-sm flex flex-col gap-4">
             <div className="flex items-center gap-2">
               <User className="w-5 h-5 text-primary" />
-              <h2 className="text-base font-bold text-on-surface">Data Pemesan (Mahasiswa)</h2>
+              <h2 className="text-base font-bold text-on-surface">Data Pemesan</h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -130,22 +127,8 @@ const CheckoutPage = () => {
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
                     className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
-                    placeholder="0812xxxxxxx"
+                    placeholder="08xxxxxxxxxx"
                     required
-                  />
-                </div>
-              </div>
-
-              <div className="sm:col-span-2 flex flex-col gap-1.5">
-                <label className="font-semibold text-on-surface-variant">Program Studi / Angkatan</label>
-                <div className="relative">
-                  <GraduationCap className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-                  <input
-                    type="text"
-                    value={customerDept}
-                    onChange={(e) => setCustomerDept(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
-                    placeholder="Contoh: Teknik Informatika 2023"
                   />
                 </div>
               </div>
@@ -164,7 +147,7 @@ const CheckoutPage = () => {
                 <Store className="w-6 h-6 text-primary shrink-0" />
                 <div>
                   <h4 className="text-sm font-bold text-on-surface">Loket Kantin Utama • Lantai 1</h4>
-                  <p className="text-xs text-on-surface-variant">Gedung C Kampus, Counter Warung Bu Siti</p>
+                  <p className="text-xs text-on-surface-variant">Gedung C Kampus, Counter KantinKita</p>
                 </div>
               </div>
 
@@ -196,12 +179,12 @@ const CheckoutPage = () => {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <QrCode className="w-5 h-5 text-primary" />
-                    <span className="text-sm font-bold text-on-surface">QRIS Kampus Instan</span>
+                    <span className="text-sm font-bold text-on-surface">QRIS Kantin Instan</span>
                   </div>
                   {paymentMethod === 'qris' && <CheckCircle2 className="w-4 h-4 text-primary" />}
                 </div>
                 <p className="text-xs text-on-surface-variant">
-                  Bebas biaya admin. Support BCA, Mandiri, GoPay, OVO, ShopeePay, Dana.
+                  Bayar langsung melalui e-wallet atau mobile banking apa saja.
                 </p>
               </button>
 
@@ -228,32 +211,17 @@ const CheckoutPage = () => {
               </button>
             </div>
 
-            {/* QRIS Preview Box if selected */}
+            {/* QRIS Instruction Box */}
             {paymentMethod === 'qris' && (
-              <div className="p-4 rounded-2xl bg-surface-container flex flex-col sm:flex-row items-center gap-4 mt-2">
-                <div className="w-24 h-24 bg-white p-2 rounded-xl border border-outline-variant/40 flex items-center justify-center shrink-0">
-                  {/* Mock QR Code Pattern */}
-                  <div className="w-full h-full border-2 border-black flex flex-col justify-between p-1">
-                    <div className="flex justify-between">
-                      <div className="w-4 h-4 bg-black"></div>
-                      <div className="w-4 h-4 bg-black"></div>
-                    </div>
-                    <div className="text-center font-bold text-[8px] text-primary">QRIS KANTIN</div>
-                    <div className="flex justify-between">
-                      <div className="w-4 h-4 bg-black"></div>
-                      <div className="w-3 h-3 bg-primary"></div>
-                    </div>
-                  </div>
+              <div className="p-4 rounded-2xl bg-surface-container flex items-center gap-4 mt-2">
+                <div className="w-14 h-14 bg-white p-2 rounded-xl border border-outline-variant/40 flex items-center justify-center shrink-0">
+                  <QrCode className="w-10 h-10 text-primary" />
                 </div>
-
-                <div className="flex flex-col gap-1 text-center sm:text-left">
-                  <span className="text-xs font-bold text-on-surface">Scan QRIS Setelah Konfirmasi</span>
-                  <p className="text-xs text-on-surface-variant">
-                    QRIS akan diproses instan dan langsung terverifikasi ke sistem dapur Warung Bu Siti.
+                <div className="flex flex-col gap-0.5 text-xs text-on-surface">
+                  <span className="font-bold">Scan QRIS Setelah Konfirmasi</span>
+                  <p className="text-on-surface-variant text-[11px]">
+                    QRIS akan diverifikasi langsung oleh pihak kantin saat penyiapan pesanan.
                   </p>
-                  <span className="text-[11px] font-semibold text-primary">
-                    NMID: ID1020268884920 - KantinKita
-                  </span>
                 </div>
               </div>
             )}
@@ -272,14 +240,14 @@ const CheckoutPage = () => {
               {cart.map((item) => (
                 <div key={item.cartId} className="flex items-center justify-between text-xs py-1 border-b border-surface-container">
                   <div className="flex items-center gap-2 min-w-0">
-                    <img src={item.image} alt={item.name} className="w-8 h-8 rounded-lg object-cover" />
+                    <img src={item.image || "/assets/images/img_04.png"} alt={item.name} className="w-8 h-8 rounded-lg object-cover" />
                     <div className="flex flex-col min-w-0">
                       <span className="font-semibold text-on-surface truncate">{item.name}</span>
                       <span className="text-[10px] text-on-surface-variant">{item.quantity}x @ Rp {item.price.toLocaleString('id-ID')}</span>
                     </div>
                   </div>
                   <span className="font-bold text-on-surface shrink-0">
-                    Rp {((item.price + (item.extraPrice || 0)) * item.quantity).toLocaleString('id-ID')}
+                    Rp {(item.price * item.quantity).toLocaleString('id-ID')}
                   </span>
                 </div>
               ))}
@@ -290,14 +258,6 @@ const CheckoutPage = () => {
               <div className="flex items-center justify-between">
                 <span>Subtotal Makanan</span>
                 <span className="font-semibold text-on-surface">Rp {cartSubtotal.toLocaleString('id-ID')}</span>
-              </div>
-              <div className="flex items-center justify-between text-primary font-semibold">
-                <span>Potongan Voucher Kampus</span>
-                <span>- Rp {discount.toLocaleString('id-ID')}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>Biaya Layanan</span>
-                <span className="font-semibold text-on-surface">Rp {serviceFee.toLocaleString('id-ID')}</span>
               </div>
 
               <div className="border-t border-surface-container my-1"></div>

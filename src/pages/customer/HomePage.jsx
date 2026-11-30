@@ -11,39 +11,37 @@ import {
   ShoppingBag, 
   QrCode, 
   Flame, 
-  Sparkles, 
-  Star,
-  Coffee,
   UtensilsCrossed,
   Zap,
   Tag,
-  CreditCard
+  AlertCircle
 } from 'lucide-react';
 
 const HomePage = () => {
   const { menus, addToCart } = useApp();
   const [selectedCategory, setSelectedCategory] = useState("Semua Menu");
 
-  // Popular items
+  // Popular items from current menus
   const popularMenus = menus.slice(0, 4);
 
-  // Budget items under 12k
-  const budgetMenus = menus.filter(m => m.price <= 10000).slice(0, 4);
+  // Budget items under 12k from current menus
+  const budgetMenus = menus.filter(m => (m.harga || m.price) <= 12000).slice(0, 4);
 
   const categories = [
     { id: "Semua Menu", label: "Semua Menu" },
-    { id: "Nasi & Lauk", label: "Nasi & Lauk Kenyang" },
-    { id: "Mie & Pasta", label: "Mie & Pasta Kampus" },
+    { id: "Nasi & Lauk", label: "Nasi & Lauk" },
+    { id: "Mie & Pasta", label: "Mie & Pasta" },
     { id: "Camilan", label: "Camilan & Gorengan" },
-    { id: "Minuman", label: "Minuman Dingin & Kopi" },
-    { id: "Paket Hemat", label: "Paket Hemat < 15rb" }
+    { id: "Minuman", label: "Minuman" }
   ];
+
+  const featuredItem = menus.length > 0 ? menus[0] : null;
 
   return (
     <div className="flex flex-col w-full pb-16">
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-8 pb-14 bg-gradient-to-b from-surface-container-low via-surface to-surface">
-        {/* Ambient Organic Accents */}
+        {/* Ambient Accents */}
         <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-secondary/10 blur-3xl pointer-events-none"></div>
         <div className="absolute top-1/2 -left-20 w-80 h-80 rounded-full bg-primary/10 blur-3xl pointer-events-none"></div>
 
@@ -52,7 +50,7 @@ const HomePage = () => {
             {/* Left Content */}
             <div className="lg:col-span-7 flex flex-col gap-6">
               <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-container-high w-fit shadow-sm border border-surface-container">
-                <span className="w-2.5 h-2.5 rounded-full bg-secondary-container animate-pulse"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-secondary animate-pulse"></span>
                 <span className="text-xs uppercase tracking-wider text-secondary font-bold font-label-sm">
                   Layanan Pre-Order Kantin Kampus
                 </span>
@@ -121,7 +119,7 @@ const HomePage = () => {
                   <img
                     className="w-full h-full object-cover"
                     src="/assets/images/img_03.png"
-                    alt="Aesthetic Indonesian campus food spread"
+                    alt="KantinKita Food Preorder"
                   />
                   {/* Dark gradient overlay */}
                   <div className="absolute inset-0 bg-gradient-to-t from-inverse-surface/80 via-transparent to-transparent"></div>
@@ -132,30 +130,40 @@ const HomePage = () => {
                     <span className="text-xs font-bold text-primary">Loket Kantin Utama • Lt. 1</span>
                   </div>
 
-                  {/* Bottom Floating Promo Overlay */}
+                  {/* Bottom Floating Info Overlay */}
                   <div className="absolute bottom-4 left-4 right-4 p-4 rounded-xl bg-surface-container-lowest/95 backdrop-blur-md shadow-lg border border-outline-variant/20 flex items-center justify-between gap-3">
                     <div className="flex flex-col min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed text-[11px] font-bold uppercase">
-                          🔥 Terlaris
+                          Pre-Order
                         </span>
-                        <span className="text-xs text-on-surface-variant font-medium">Pickup 15 mnt</span>
+                        <span className="text-xs text-on-surface-variant font-medium">Pickup Kantin</span>
                       </div>
                       <h2 className="text-sm font-bold text-on-surface truncate mt-1">
-                        Ayam Geprek Sambal Korek
+                        {featuredItem ? (featuredItem.nama_menu || featuredItem.name) : "Katalog Makanan Kantin"}
                       </h2>
                       <span className="text-base font-bold text-secondary">
-                        Rp 15.000
+                        {featuredItem ? `Rp ${(featuredItem.harga || featuredItem.price).toLocaleString('id-ID')}` : "Pesan sekarang"}
                       </span>
                     </div>
 
-                    <button
-                      onClick={() => addToCart(menus[0], 1, {}, "Level 2 (Pedas)")}
-                      className="flex-shrink-0 w-10 h-10 rounded-xl bg-primary-container text-on-primary hover:bg-primary transition-all flex items-center justify-center shadow-md active:scale-95"
-                      title="Tambah ke Keranjang"
-                    >
-                      <Plus className="w-5 h-5" />
-                    </button>
+                    {featuredItem ? (
+                      <button
+                        onClick={() => addToCart(featuredItem, 1)}
+                        className="flex-shrink-0 w-10 h-10 rounded-xl bg-primary-container text-on-primary hover:bg-primary transition-all flex items-center justify-center shadow-md active:scale-95"
+                        title="Tambah ke Keranjang"
+                      >
+                        <Plus className="w-5 h-5" />
+                      </button>
+                    ) : (
+                      <Link
+                        to="/menu"
+                        className="flex-shrink-0 w-10 h-10 rounded-xl bg-primary-container text-on-primary hover:bg-primary transition-all flex items-center justify-center shadow-md active:scale-95"
+                        title="Lihat Menu"
+                      >
+                        <ArrowRight className="w-5 h-5" />
+                      </Link>
+                    )}
                   </div>
                 </div>
               </div>
@@ -273,7 +281,7 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Section 1: Menu Populer Hari Ini */}
+      {/* Section 1: Menu Pilihan Hari Ini */}
       <section className="py-10 bg-surface" id="menu-populer">
         <div className="max-w-[1200px] mx-auto px-4 md:px-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-8">
@@ -283,7 +291,7 @@ const HomePage = () => {
                 <span>Paling Dicari Mahasiswa</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-bold text-primary tracking-tight mt-1">
-                Menu Populer Hari Ini
+                Menu Pilihan Hari Ini
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-on-surface-variant">
@@ -291,138 +299,151 @@ const HomePage = () => {
             </p>
           </div>
 
-          {/* 4 Column Food Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {popularMenus.map((item) => (
-              <div
-                key={item.id}
-                className="flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden shadow-sm border border-surface-container hover:shadow-md transition-all duration-300 transform hover:-translate-y-1 group"
+          {/* Food Grid or Empty State */}
+          {popularMenus.length === 0 ? (
+            <div className="p-8 text-center rounded-2xl bg-surface-container-lowest border border-surface-container">
+              <ShoppingBag className="w-10 h-10 text-on-surface-variant mx-auto mb-2 opacity-60" />
+              <p className="text-sm font-semibold text-on-surface">Belum ada menu yang ditampilkan</p>
+              <p className="text-xs text-on-surface-variant mt-1">
+                Data hidangan akan tampil setelah pengelola kantin menambahkan menu baru.
+              </p>
+              <Link
+                to="/menu"
+                className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold"
               >
-                <div className="relative w-full aspect-[4/3] overflow-hidden bg-surface-container">
-                  <Link to={`/menu/${item.id}`}>
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  </Link>
-                  <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-secondary-container text-on-secondary-container text-[11px] font-bold shadow-sm">
-                    {item.badge}
-                  </div>
-                  <div className="absolute bottom-3 right-3 px-2 py-0.5 rounded bg-inverse-surface/80 backdrop-blur-sm text-inverse-on-surface text-[11px] flex items-center gap-1 font-medium">
-                    <Clock className="w-3 h-3" />
-                    <span>{item.prepTime}</span>
-                  </div>
-                </div>
-
-                <div className="p-4 flex flex-col flex-1 justify-between gap-3">
-                  <div>
-                    <span className="text-[11px] font-medium text-on-surface-variant">{item.category}</span>
-                    <Link to={`/menu/${item.id}`}>
-                      <h3 className="text-sm font-bold text-on-surface line-clamp-1 mt-0.5 hover:text-primary transition-colors">
-                        {item.name}
-                      </h3>
-                    </Link>
-                    <p className="text-xs text-on-surface-variant line-clamp-2 mt-1 leading-relaxed">
-                      {item.description}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-surface-container">
-                    <div className="flex flex-col">
-                      <span className="text-[10px] text-on-surface-variant">Harga</span>
-                      <span className="text-base font-bold text-secondary">
-                        Rp {item.price.toLocaleString('id-ID')}
-                      </span>
-                    </div>
-
-                    <button
-                      onClick={() => addToCart(item, 1)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-container text-on-primary text-xs font-semibold rounded-xl hover:bg-primary transition-colors shadow-sm active:scale-95"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Pesan</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Section 2: Promo Hemat "Pilihan Pas Tanggal Tua" */}
-      <section className="py-12 bg-surface-container-low">
-        <div className="max-w-[1200px] mx-auto px-4 md:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-8">
-            <div>
-              <div className="flex items-center gap-1.5 text-secondary text-xs font-bold uppercase tracking-wider">
-                <Tag className="w-4 h-4 text-secondary" />
-                <span>Dompet Aman Sampai Akhir Bulan</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-primary tracking-tight mt-1">
-                Pilihan Pas Tanggal Tua
-              </h2>
+                <span>Buka Halaman Menu</span>
+              </Link>
             </div>
-            <p className="text-xs sm:text-sm text-on-surface-variant">
-              Menu kenyang harga bersahabat di bawah Rp 10.000
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {budgetMenus.map((item) => (
-              <div
-                key={item.id}
-                className="flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden shadow-sm border border-surface-container hover:shadow-md transition-all duration-300 transform hover:-translate-y-1 group"
-              >
-                <div className="relative w-full aspect-[4/3] overflow-hidden bg-surface-container">
-                  <Link to={`/menu/${item.id}`}>
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  </Link>
-                  <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-secondary-fixed text-on-secondary-fixed text-[11px] font-bold shadow-sm">
-                    {item.badge}
-                  </div>
-                </div>
-
-                <div className="p-4 flex flex-col flex-1 justify-between gap-3">
-                  <div>
-                    <span className="text-[11px] font-medium text-on-surface-variant">{item.category}</span>
-                    <Link to={`/menu/${item.id}`}>
-                      <h3 className="text-sm font-bold text-on-surface line-clamp-1 mt-0.5 hover:text-primary transition-colors">
-                        {item.name}
-                      </h3>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {popularMenus.map((item) => (
+                <div
+                  key={item.id || item.id_menu}
+                  className="flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden shadow-sm border border-surface-container hover:shadow-md transition-all duration-300 transform hover:-translate-y-1 group"
+                >
+                  <div className="relative w-full aspect-[4/3] overflow-hidden bg-surface-container">
+                    <Link to={`/menu/${item.id || item.id_menu}`}>
+                      <img
+                        src={item.foto || item.image || "/assets/images/img_04.png"}
+                        alt={item.nama_menu || item.name}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
                     </Link>
-                    <p className="text-xs text-on-surface-variant line-clamp-2 mt-1 leading-relaxed">
-                      {item.description}
-                    </p>
+                    {item.category && (
+                      <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-secondary-container text-on-secondary-container text-[11px] font-bold shadow-sm">
+                        {item.category}
+                      </div>
+                    )}
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-surface-container">
-                    <div className="flex flex-col">
-                      <span className="text-[10px] text-on-surface-variant">Harga</span>
-                      <span className="text-base font-bold text-secondary">
-                        Rp {item.price.toLocaleString('id-ID')}
-                      </span>
+                  <div className="p-4 flex flex-col flex-1 justify-between gap-3">
+                    <div>
+                      <span className="text-[11px] font-medium text-on-surface-variant">{item.category}</span>
+                      <Link to={`/menu/${item.id || item.id_menu}`}>
+                        <h3 className="text-sm font-bold text-on-surface line-clamp-1 mt-0.5 hover:text-primary transition-colors">
+                          {item.nama_menu || item.name}
+                        </h3>
+                      </Link>
+                      <p className="text-xs text-on-surface-variant line-clamp-2 mt-1 leading-relaxed">
+                        {item.deskripsi || item.description}
+                      </p>
                     </div>
 
-                    <button
-                      onClick={() => addToCart(item, 1)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-container text-on-primary text-xs font-semibold rounded-xl hover:bg-primary transition-colors shadow-sm active:scale-95"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Pesan</span>
-                    </button>
+                    <div className="flex items-center justify-between pt-2 border-t border-surface-container">
+                      <div className="flex flex-col">
+                        <span className="text-[10px] text-on-surface-variant">Harga</span>
+                        <span className="text-base font-bold text-secondary">
+                          Rp {(item.harga || item.price).toLocaleString('id-ID')}
+                        </span>
+                      </div>
+
+                      <button
+                        onClick={() => addToCart(item, 1)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-container text-on-primary text-xs font-semibold rounded-xl hover:bg-primary transition-colors shadow-sm active:scale-95"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Pesan</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
+
+      {/* Section 2: Menu Terjangkau */}
+      {budgetMenus.length > 0 && (
+        <section className="py-12 bg-surface-container-low">
+          <div className="max-w-[1200px] mx-auto px-4 md:px-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-8">
+              <div>
+                <div className="flex items-center gap-1.5 text-secondary text-xs font-bold uppercase tracking-wider">
+                  <Tag className="w-4 h-4 text-secondary" />
+                  <span>Harga Bersahabat Mahasiswa</span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-bold text-primary tracking-tight mt-1">
+                  Pilihan Menu Terjangkau
+                </h2>
+              </div>
+              <p className="text-xs sm:text-sm text-on-surface-variant">
+                Menu kenyang harga bersahabat di bawah Rp 12.000
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {budgetMenus.map((item) => (
+                <div
+                  key={item.id || item.id_menu}
+                  className="flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden shadow-sm border border-surface-container hover:shadow-md transition-all duration-300 transform hover:-translate-y-1 group"
+                >
+                  <div className="relative w-full aspect-[4/3] overflow-hidden bg-surface-container">
+                    <Link to={`/menu/${item.id || item.id_menu}`}>
+                      <img
+                        src={item.foto || item.image || "/assets/images/img_04.png"}
+                        alt={item.nama_menu || item.name}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </Link>
+                  </div>
+
+                  <div className="p-4 flex flex-col flex-1 justify-between gap-3">
+                    <div>
+                      <span className="text-[11px] font-medium text-on-surface-variant">{item.category}</span>
+                      <Link to={`/menu/${item.id || item.id_menu}`}>
+                        <h3 className="text-sm font-bold text-on-surface line-clamp-1 mt-0.5 hover:text-primary transition-colors">
+                          {item.nama_menu || item.name}
+                        </h3>
+                      </Link>
+                      <p className="text-xs text-on-surface-variant line-clamp-2 mt-1 leading-relaxed">
+                        {item.deskripsi || item.description}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-surface-container">
+                      <div className="flex flex-col">
+                        <span className="text-[10px] text-on-surface-variant">Harga</span>
+                        <span className="text-base font-bold text-secondary">
+                          Rp {(item.harga || item.price).toLocaleString('id-ID')}
+                        </span>
+                      </div>
+
+                      <button
+                        onClick={() => addToCart(item, 1)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-container text-on-primary text-xs font-semibold rounded-xl hover:bg-primary transition-colors shadow-sm active:scale-95"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Pesan</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 };

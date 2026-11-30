@@ -1,17 +1,37 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/authContext';
 import { ShoppingCart, MapPin, ChevronDown, UtensilsCrossed, Clock, User, LogOut, LayoutDashboard, Store } from 'lucide-react';
 
 const CustomerLayout = () => {
   const location = useLocation();
-  const { cartCount, user, logout } = useApp();
+  const { cartCount, showToast } = useApp();
+  const { session, user: authUser, profile, logout: authLogout } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
 
   const isActive = (path) => {
     if (path === '/' && location.pathname === '/') return true;
     if (path !== '/' && location.pathname.startsWith(path)) return true;
     return false;
+  };
+
+  const isLoggedIn = !!session?.user;
+  const displayName = profile?.nama || authUser?.user_metadata?.nama || authUser?.email?.split('@')[0] || "Mahasiswa";
+  const displayShortName = displayName.split(' ')[0];
+  const isSeller = profile?.role === 'seller' || profile?.role === 'penjual' || authUser?.email?.includes('penjual') || authUser?.email?.includes('seller');
+  const roleBadge = isSeller ? "Mitra Kantin" : (profile?.role || "Mahasiswa");
+  const displayEmail = profile?.email || authUser?.email || "";
+
+  const handleLogout = async () => {
+    try {
+      await authLogout();
+      showToast("Anda telah keluar dari akun.", "info");
+      setProfileOpen(false);
+    } catch (err) {
+      console.error("Logout error:", err);
+      showToast("Gagal keluar akun.", "error");
+    }
   };
 
   return (
@@ -90,23 +110,23 @@ const CustomerLayout = () => {
             </Link>
 
             {/* User Profile Dropdown */}
-            {user && user.role !== 'guest' ? (
+            {isLoggedIn ? (
               <div className="relative">
                 <button
                   onClick={() => setProfileOpen(!profileOpen)}
                   className="flex items-center gap-2.5 pl-1.5 pr-2 py-1 rounded-xl hover:bg-surface-container transition-colors"
                 >
                   <img
-                    src={user.avatar || "/assets/images/img_02.png"}
-                    alt={user.name}
+                    src="/assets/images/img_02.png"
+                    alt={displayName}
                     className="w-8 h-8 rounded-full object-cover border border-outline-variant/30"
                   />
                   <div className="hidden md:flex flex-col text-left">
                     <span className="text-sm font-semibold text-on-surface leading-tight">
-                      {user.shortName || user.name}
+                      {displayShortName}
                     </span>
                     <span className="text-[11px] text-primary font-bold">
-                      {user.badge || "Mahasiswa"}
+                      {roleBadge}
                     </span>
                   </div>
                   <ChevronDown className="w-4 h-4 text-on-surface-variant" />
@@ -115,8 +135,8 @@ const CustomerLayout = () => {
                 {profileOpen && (
                   <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-surface-container-lowest shadow-xl border border-outline-variant/20 py-2 z-50 animate-fadeIn">
                     <div className="px-4 py-2 border-b border-surface-container">
-                      <p className="text-sm font-semibold text-on-surface">{user.name}</p>
-                      <p className="text-xs text-on-surface-variant truncate">{user.email || user.phone}</p>
+                      <p className="text-sm font-semibold text-on-surface">{displayName}</p>
+                      <p className="text-xs text-on-surface-variant truncate">{displayEmail}</p>
                     </div>
 
                     <Link
@@ -140,10 +160,7 @@ const CustomerLayout = () => {
                     <div className="border-t border-surface-container my-1"></div>
 
                     <button
-                      onClick={() => {
-                        logout();
-                        setProfileOpen(false);
-                      }}
+                      onClick={handleLogout}
                       className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-error hover:bg-error-container/20 transition-colors"
                     >
                       <LogOut className="w-4 h-4" />

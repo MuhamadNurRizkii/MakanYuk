@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Outlet, Link, useLocation } from 'react-router-dom';
+import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/authContext';
 import { 
   LayoutDashboard, 
   Utensils, 
@@ -13,13 +14,28 @@ import {
   Menu as MenuIcon, 
   X,
   CheckCircle,
-  ExternalLink
+  ExternalLink,
+  LogOut
 } from 'lucide-react';
 
 const SellerLayout = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { sellerProfile, setSellerProfile, orders, showToast } = useApp();
+  const { session, user: authUser, profile, logout: authLogout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleSellerLogout = async () => {
+    try {
+      await authLogout();
+      showToast("Berhasil keluar dari akun penjual.", "info");
+      navigate('/login');
+    } catch (err) {
+      console.error("Logout error:", err);
+    }
+  };
+
+  const sellerDisplayName = profile?.nama || authUser?.user_metadata?.nama || sellerProfile.storeName;
 
   const toggleStoreStatus = () => {
     setSellerProfile(prev => {
@@ -152,6 +168,16 @@ const SellerLayout = () => {
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Ke Halaman Customer</span>
           </Link>
+
+          {session && (
+            <button
+              onClick={handleSellerLogout}
+              className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-error hover:bg-error-container/20 rounded-xl transition-colors text-left"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Keluar Akun</span>
+            </button>
+          )}
         </div>
       </aside>
 

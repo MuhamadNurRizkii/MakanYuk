@@ -1,15 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { STATIC_CATEGORIES } from '../../data/mockData';
 import { 
   ArrowLeft, 
-  Upload, 
-  Check, 
-  Image as ImageIcon, 
-  Clock, 
-  DollarSign, 
-  Tag, 
-  Utensils 
+  Image as ImageIcon
 } from 'lucide-react';
 
 const AddMenuPage = () => {
@@ -17,38 +12,27 @@ const AddMenuPage = () => {
   const { addMenu, showToast } = useApp();
 
   const [name, setName] = useState('');
-  const [category, setCategory] = useState('Nasi & Lauk');
+  const [category, setCategory] = useState(STATIC_CATEGORIES[0] || 'Nasi & Lauk');
   const [price, setPrice] = useState('');
-  const [prepTime, setPrepTime] = useState('10-15 mnt');
   const [stock, setStock] = useState('30');
   const [description, setDescription] = useState('');
-  const [selectedImage, setSelectedImage] = useState('/assets/images/img_56.png');
-
-  // Pre-available images for easy selection in demo
-  const sampleImages = [
-    { src: '/assets/images/img_56.png', label: 'Ayam Geprek Matah' },
-    { src: '/assets/images/img_57.png', label: 'Ayam Geprek Krispi' },
-    { src: '/assets/images/img_52.png', label: 'Bakso Malang' },
-    { src: '/assets/images/img_50.png', label: 'Nasi Goreng Wok' },
-    { src: '/assets/images/img_49.png', label: 'Mie Nyemek Spesial' },
-    { src: '/assets/images/img_55.png', label: 'Jus Mangga Dingin' },
-  ];
+  const [imageUrl, setImageUrl] = useState('/assets/images/img_04.png');
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!name || !price) {
+    if (!name.trim() || !price) {
       showToast("Mohon isi nama menu dan harga", "error");
       return;
     }
 
     addMenu({
-      name,
+      nama_menu: name.trim(),
       category,
-      price: Number(price),
-      prepTime,
-      stock: Number(stock) || 30,
-      description,
-      image: selectedImage
+      harga: Number(price),
+      stok: Number(stock) || 0,
+      deskripsi: description.trim(),
+      foto: imageUrl.trim() || '/assets/images/img_04.png',
+      tersedia: Number(stock) > 0
     });
 
     navigate('/seller/menu');
@@ -76,33 +60,33 @@ const AddMenuPage = () => {
 
       {/* Main Form */}
       <form onSubmit={handleSubmit} className="p-6 sm:p-8 rounded-3xl bg-surface-container-lowest border border-surface-container shadow-sm flex flex-col gap-6 text-xs">
-        {/* Photo Selector */}
+        {/* Photo Input */}
         <div className="flex flex-col gap-2">
           <label className="font-bold text-on-surface uppercase tracking-wider">
             Foto Menu Hidangan
           </label>
           <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-surface-container-low border border-surface-container">
             <img
-              src={selectedImage}
+              src={imageUrl || '/assets/images/img_04.png'}
               alt="Preview"
-              className="w-28 h-24 rounded-2xl object-cover border border-surface-container shadow-sm"
+              className="w-24 h-24 rounded-2xl object-cover border border-surface-container shadow-sm shrink-0"
+              onError={(e) => { e.target.src = '/assets/images/img_04.png'; }}
             />
-            <div className="flex flex-col gap-1.5 flex-1">
-              <span className="font-semibold text-on-surface">Pilih Foto dari Galeri Hidangan Kantin:</span>
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-                {sampleImages.map((img, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setSelectedImage(img.src)}
-                    className={`w-14 h-12 rounded-xl overflow-hidden border-2 shrink-0 transition-all ${
-                      selectedImage === img.src ? 'border-primary ring-2 ring-primary/20 scale-105' : 'border-transparent opacity-60 hover:opacity-100'
-                    }`}
-                  >
-                    <img src={img.src} alt={img.label} className="w-full h-full object-cover" />
-                  </button>
-                ))}
+            <div className="flex flex-col gap-1.5 flex-1 w-full">
+              <span className="font-semibold text-on-surface">URL atau Path Foto Hidangan:</span>
+              <div className="relative">
+                <ImageIcon className="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  placeholder="/assets/images/img_04.png atau https://..."
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-on-surface text-xs focus:outline-none focus:ring-2 focus:ring-primary font-medium"
+                />
               </div>
+              <span className="text-[11px] text-on-surface-variant">
+                Bisa menggunakan path lokal asset atau link URL gambar online.
+              </span>
             </div>
           </div>
         </div>
@@ -128,10 +112,9 @@ const AddMenuPage = () => {
               onChange={(e) => setCategory(e.target.value)}
               className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface text-xs focus:outline-none focus:ring-2 focus:ring-primary font-medium"
             >
-              <option value="Nasi & Lauk">Nasi & Lauk</option>
-              <option value="Mie & Pasta">Mie & Pasta</option>
-              <option value="Camilan">Camilan & Gorengan</option>
-              <option value="Minuman">Minuman Dingin & Kopi</option>
+              {STATIC_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
             </select>
           </div>
 
@@ -143,31 +126,20 @@ const AddMenuPage = () => {
               onChange={(e) => setPrice(e.target.value)}
               placeholder="15000"
               required
-              min="1000"
+              min="500"
               step="500"
               className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface text-xs focus:outline-none focus:ring-2 focus:ring-primary font-medium"
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="font-bold text-on-surface">Estimasi Waktu Masak</label>
-            <input
-              type="text"
-              value={prepTime}
-              onChange={(e) => setPrepTime(e.target.value)}
-              placeholder="10-15 mnt"
-              className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface text-xs focus:outline-none focus:ring-2 focus:ring-primary font-medium"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="font-bold text-on-surface">Kapasitas Porsi / Stok Hari Ini</label>
+          <div className="sm:col-span-2 flex flex-col gap-1.5">
+            <label className="font-bold text-on-surface">Kapasitas Porsi / Stok</label>
             <input
               type="number"
               value={stock}
               onChange={(e) => setStock(e.target.value)}
               placeholder="30"
-              min="1"
+              min="0"
               className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface text-xs focus:outline-none focus:ring-2 focus:ring-primary font-medium"
             />
           </div>

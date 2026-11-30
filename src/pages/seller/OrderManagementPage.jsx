@@ -8,10 +8,7 @@ import {
   CheckCircle2, 
   Phone, 
   User, 
-  ExternalLink,
-  ChevronRight,
-  Filter,
-  AlertCircle
+  ChevronRight
 } from 'lucide-react';
 
 const OrderManagementPage = () => {
@@ -28,17 +25,18 @@ const OrderManagementPage = () => {
   ];
 
   const filteredOrders = orders.filter(order => {
+    const status = order.status || order.status_pesanan;
     // Tab filter
-    if (activeTab === 'Dimasak' && order.status !== 'Sedang Dimasak') return false;
-    if (activeTab === 'Siap' && order.status !== 'Siap Diambil') return false;
-    if (activeTab === 'Selesai' && order.status !== 'Selesai') return false;
+    if (activeTab === 'Dimasak' && status !== 'Sedang Dimasak') return false;
+    if (activeTab === 'Siap' && status !== 'Siap Diambil') return false;
+    if (activeTab === 'Selesai' && status !== 'Selesai') return false;
 
     // Search filter
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
-      const matchId = order.id.toLowerCase().includes(q);
-      const matchName = order.customerName.toLowerCase().includes(q);
-      const matchPhone = order.customerPhone.toLowerCase().includes(q);
+      const matchId = (order.id || order.kode_order || '').toLowerCase().includes(q);
+      const matchName = (order.customerName || '').toLowerCase().includes(q);
+      const matchPhone = (order.customerPhone || '').toLowerCase().includes(q);
       if (!matchId && !matchName && !matchPhone) return false;
     }
 
@@ -69,7 +67,7 @@ const OrderManagementPage = () => {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Cari nomor tiket #KTK... atau nama mahasiswa"
+            placeholder="Cari nomor tiket #KTK... atau nama pemesan"
             className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
@@ -104,33 +102,35 @@ const OrderManagementPage = () => {
       ) : (
         <div className="grid grid-cols-1 gap-4">
           {filteredOrders.map((order) => {
-            const isCooking = order.status === "Sedang Dimasak";
-            const isReady = order.status === "Siap Diambil";
-            const isDone = order.status === "Selesai";
+            const orderId = order.id || order.kode_order;
+            const status = order.status || order.status_pesanan;
+            const isCooking = status === "Sedang Dimasak";
+            const isReady = status === "Siap Diambil";
+            const isDone = status === "Selesai";
 
             return (
               <div
-                key={order.id}
+                key={orderId}
                 className="p-5 rounded-3xl bg-surface-container-lowest border border-surface-container shadow-sm flex flex-col gap-4 hover:shadow-md transition-shadow"
               >
                 {/* Header Row */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-surface-container">
                   <div className="flex items-center gap-3">
                     <Link
-                      to={`/seller/orders/${order.id}`}
+                      to={`/seller/orders/${orderId}`}
                       className="text-base font-extrabold text-primary hover:underline tracking-tight"
                     >
-                      #{order.id}
+                      #{orderId}
                     </Link>
                     <span className="text-xs text-on-surface-variant">
-                      • Masuk: {order.orderTime}
+                      • {order.orderTime || new Date(order.tanggal_pesan || Date.now()).toLocaleTimeString('id-ID')}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-3">
                     <span className="text-xs font-semibold text-secondary flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5" />
-                      <span>Pickup: {order.pickupTime}</span>
+                      <span>Pickup: {order.pickupTime || order.waktu_pengambilan}</span>
                     </span>
 
                     <span
@@ -142,7 +142,7 @@ const OrderManagementPage = () => {
                           : 'bg-surface-container text-on-surface-variant'
                       }`}
                     >
-                      {order.status}
+                      {status}
                     </span>
                   </div>
                 </div>
@@ -155,37 +155,38 @@ const OrderManagementPage = () => {
                       <User className="w-3.5 h-3.5 text-primary" />
                       <span>{order.customerName}</span>
                     </div>
-                    <span className="text-on-surface-variant">{order.customerDept || "Mahasiswa"}</span>
-                    <a
-                      href={`https://wa.me/${order.customerPhone.replace(/[^0-9]/g, '')}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-primary font-semibold hover:underline mt-1"
-                    >
-                      <Phone className="w-3 h-3" />
-                      <span>{order.customerPhone} (Chat WA)</span>
-                    </a>
+                    {order.customerPhone && (
+                      <a
+                        href={`https://wa.me/${order.customerPhone.replace(/[^0-9]/g, '')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-primary font-semibold hover:underline mt-1"
+                      >
+                        <Phone className="w-3 h-3" />
+                        <span>{order.customerPhone} (Chat WA)</span>
+                      </a>
+                    )}
                     <span className="text-[11px] text-on-surface-variant font-medium pt-1">
-                      Bayar: <strong className="text-on-surface">{order.paymentMethod}</strong> ({order.paymentStatus || 'Lunas'})
+                      Bayar: <strong className="text-on-surface">{order.paymentMethod || order.metode_pembayaran}</strong> ({order.paymentStatus || order.status_pembayaran || 'Lunas'})
                     </span>
                   </div>
 
                   {/* Items Detailed List */}
                   <div className="md:col-span-8 flex flex-col gap-2">
                     <div className="flex flex-col gap-1.5">
-                      {order.items.map((it, idx) => (
+                      {(order.items || []).map((it, idx) => (
                         <div key={idx} className="flex items-center justify-between p-2 rounded-xl bg-surface-container-low">
                           <div className="flex items-center gap-2.5">
-                            <img src={it.image} alt={it.name} className="w-9 h-9 rounded-lg object-cover" />
+                            <img src={it.image || it.foto || "/assets/images/img_04.png"} alt={it.name || it.nama_menu} className="w-9 h-9 rounded-lg object-cover" />
                             <div className="flex flex-col">
-                              <span className="font-bold text-on-surface">{it.quantity}x {it.name}</span>
-                              {it.optionsText && (
-                                <span className="text-[10px] text-on-surface-variant">{it.optionsText}</span>
+                              <span className="font-bold text-on-surface">{it.quantity}x {it.name || it.nama_menu}</span>
+                              {it.notes && (
+                                <span className="text-[10px] text-on-surface-variant">Catatan: {it.notes}</span>
                               )}
                             </div>
                           </div>
                           <span className="font-bold text-on-surface">
-                            Rp {(it.price * it.quantity).toLocaleString('id-ID')}
+                            Rp {((it.price || it.harga || 0) * it.quantity).toLocaleString('id-ID')}
                           </span>
                         </div>
                       ))}
@@ -204,7 +205,7 @@ const OrderManagementPage = () => {
                   <div className="flex items-center gap-2">
                     <span className="text-on-surface-variant">Total Pesanan:</span>
                     <span className="text-base font-extrabold text-secondary">
-                      Rp {order.total.toLocaleString('id-ID')}
+                      Rp {Number(order.total || order.total_bayar || 0).toLocaleString('id-ID')}
                     </span>
                   </div>
 
@@ -212,7 +213,7 @@ const OrderManagementPage = () => {
                     {/* Status updater buttons */}
                     {isCooking && (
                       <button
-                        onClick={() => updateOrderStatus(order.id, 'Siap Diambil', 3)}
+                        onClick={() => updateOrderStatus(orderId, 'Siap Diambil')}
                         className="px-4 py-2 rounded-xl bg-secondary-container text-on-secondary-container font-bold hover:bg-secondary hover:text-on-secondary transition-colors"
                       >
                         Tandai Siap Diambil
@@ -221,7 +222,7 @@ const OrderManagementPage = () => {
 
                     {isReady && (
                       <button
-                        onClick={() => updateOrderStatus(order.id, 'Selesai', 4)}
+                        onClick={() => updateOrderStatus(orderId, 'Selesai')}
                         className="px-4 py-2 rounded-xl bg-primary-container text-on-primary font-bold hover:bg-primary transition-colors flex items-center gap-1.5"
                       >
                         <CheckCircle2 className="w-4 h-4" />
@@ -237,7 +238,7 @@ const OrderManagementPage = () => {
                     )}
 
                     <Link
-                      to={`/seller/orders/${order.id}`}
+                      to={`/seller/orders/${orderId}`}
                       className="px-3.5 py-2 rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high font-semibold transition-colors flex items-center gap-1"
                     >
                       <span>Lihat Rincian</span>

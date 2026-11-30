@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { 
   Clock, 
@@ -7,16 +7,11 @@ import {
   Store, 
   QrCode, 
   RotateCcw, 
-  ChevronRight, 
   ShoppingBag, 
-  AlertCircle,
-  ExternalLink,
-  X,
-  Phone
+  X
 } from 'lucide-react';
 
 const OrderHistoryPage = () => {
-  const location = useLocation();
   const { orders, addToCart, showToast } = useApp();
 
   const [activeTab, setActiveTab] = useState("Semua");
@@ -41,14 +36,14 @@ const OrderHistoryPage = () => {
   const handleReorder = (order) => {
     order.items.forEach(item => {
       addToCart({
-        id: item.id || item.menuId || 1,
-        name: item.name,
-        price: item.price,
-        image: item.image,
-        category: "Makanan"
-      }, item.quantity, {}, item.optionsText || "");
+        id: item.id || item.menuId,
+        id_menu: item.id || item.menuId,
+        nama_menu: item.name,
+        harga: item.price,
+        foto: item.image
+      }, item.quantity, item.notes || "");
     });
-    showToast("Menu pesanan berhasil dimasukkan kembali ke keranjang!");
+    showToast("Menu pesanan dimasukkan ke keranjang!");
   };
 
   return (
@@ -107,17 +102,17 @@ const OrderHistoryPage = () => {
 
             return (
               <div
-                key={order.id}
+                key={order.id || order.kode_order}
                 className="p-5 rounded-3xl bg-surface-container-lowest border border-surface-container shadow-sm hover:shadow-md transition-shadow flex flex-col gap-4"
               >
                 {/* Header: Order ID, Date, Counter, Status Badge */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-surface-container">
                   <div className="flex items-center gap-3">
                     <span className="font-bold text-base text-primary tracking-tight">
-                      #{order.id}
+                      #{order.id || order.kode_order}
                     </span>
                     <span className="text-xs text-on-surface-variant">
-                      • {order.orderTime}
+                      • {order.orderTime || new Date(order.tanggal_pesan || Date.now()).toLocaleDateString('id-ID')}
                     </span>
                   </div>
 
@@ -140,31 +135,32 @@ const OrderHistoryPage = () => {
                       {isReady && <span className="w-2 h-2 rounded-full bg-secondary"></span>}
                       {isCooking && <Clock className="w-3.5 h-3.5" />}
                       {isDone && <CheckCircle2 className="w-3.5 h-3.5 text-primary" />}
-                      <span>{order.status}</span>
+                      <span>{order.status || order.status_pesanan}</span>
                     </span>
                   </div>
                 </div>
 
                 {/* Items List */}
                 <div className="flex flex-col gap-3">
-                  {order.items.map((item, idx) => (
+                  {(order.items || []).map((item, idx) => (
                     <div key={idx} className="flex items-center justify-between gap-3 text-xs">
                       <div className="flex items-center gap-3 min-w-0">
                         <img
-                          src={item.image || "/assets/images/img_04.png"}
-                          alt={item.name}
+                          src={item.image || item.foto || "/assets/images/img_04.png"}
+                          alt={item.name || item.nama_menu}
                           className="w-12 h-12 rounded-xl object-cover shrink-0 border border-surface-container"
                         />
                         <div className="flex flex-col min-w-0">
-                          <span className="font-bold text-sm text-on-surface truncate">{item.name}</span>
+                          <span className="font-bold text-sm text-on-surface truncate">{item.name || item.nama_menu}</span>
                           <span className="text-on-surface-variant line-clamp-1">
-                            {item.quantity}x {item.optionsText ? `• ${item.optionsText}` : ''}
+                            {item.quantity}x @ Rp {Number(item.price || item.harga || 0).toLocaleString('id-ID')}
+                            {item.notes ? ` • ${item.notes}` : ''}
                           </span>
                         </div>
                       </div>
 
                       <span className="font-bold text-sm text-on-surface shrink-0">
-                        Rp {(item.price * item.quantity).toLocaleString('id-ID')}
+                        Rp {((item.price || item.harga || 0) * item.quantity).toLocaleString('id-ID')}
                       </span>
                     </div>
                   ))}
@@ -174,14 +170,14 @@ const OrderHistoryPage = () => {
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-surface-container text-xs">
                   <div className="flex items-center gap-2 text-on-surface-variant">
                     <Clock className="w-4 h-4 text-primary" />
-                    <span>Waktu Pickup: <strong className="text-on-surface">{order.pickupTime}</strong></span>
+                    <span>Waktu Pickup: <strong className="text-on-surface">{order.pickupTime || order.waktu_pengambilan}</strong></span>
                   </div>
 
                   <div className="flex items-center gap-3">
                     <div className="flex flex-col text-right">
                       <span className="text-[10px] text-on-surface-variant">Total Pembayaran</span>
                       <span className="text-base font-extrabold text-secondary">
-                        Rp {order.total.toLocaleString('id-ID')}
+                        Rp {Number(order.total || order.total_bayar || 0).toLocaleString('id-ID')}
                       </span>
                     </div>
 
@@ -227,7 +223,7 @@ const OrderHistoryPage = () => {
                 Tiket Pengambilan Makanan
               </span>
               <h3 className="text-3xl font-extrabold text-primary font-display-lg tracking-tight">
-                #{selectedTicketOrder.id}
+                #{selectedTicketOrder.id || selectedTicketOrder.kode_order}
               </h3>
               <span className="text-xs text-on-surface-variant">
                 Tunjukkan nomor ini ke kasir / loket kantin
@@ -237,18 +233,7 @@ const OrderHistoryPage = () => {
             {/* Simulated QR & Barcode Card */}
             <div className="w-full p-4 rounded-2xl bg-surface-container border border-surface-container-high flex flex-col items-center gap-2">
               <div className="w-36 h-36 bg-white p-2.5 rounded-xl border border-outline-variant/30 flex items-center justify-center shadow-inner">
-                {/* QR Code pattern */}
-                <div className="w-full h-full border-2 border-primary p-1.5 flex flex-col justify-between">
-                  <div className="flex justify-between">
-                    <div className="w-6 h-6 bg-primary rounded-sm"></div>
-                    <div className="w-6 h-6 bg-primary rounded-sm"></div>
-                  </div>
-                  <div className="text-[10px] font-bold text-primary">{selectedTicketOrder.id}</div>
-                  <div className="flex justify-between">
-                    <div className="w-6 h-6 bg-primary rounded-sm"></div>
-                    <div className="w-5 h-5 bg-secondary rounded-sm"></div>
-                  </div>
-                </div>
+                <QrCode className="w-24 h-24 text-primary" />
               </div>
               <span className="text-[11px] font-bold text-on-surface">
                 {selectedTicketOrder.counter || "Loket Kantin Utama • Lantai 1"}
@@ -263,15 +248,17 @@ const OrderHistoryPage = () => {
               </div>
               <div className="flex justify-between">
                 <span>Waktu Ambil:</span>
-                <span className="font-bold text-primary">{selectedTicketOrder.pickupTime}</span>
+                <span className="font-bold text-primary">{selectedTicketOrder.pickupTime || selectedTicketOrder.waktu_pengambilan}</span>
               </div>
               <div className="flex justify-between">
                 <span>Metode Bayar:</span>
-                <span className="font-bold text-on-surface">{selectedTicketOrder.paymentMethod}</span>
+                <span className="font-bold text-on-surface">{selectedTicketOrder.paymentMethod || selectedTicketOrder.metode_pembayaran}</span>
               </div>
               <div className="flex justify-between border-t border-surface-container pt-1.5">
                 <span>Total:</span>
-                <span className="font-extrabold text-secondary text-sm">Rp {selectedTicketOrder.total.toLocaleString('id-ID')}</span>
+                <span className="font-extrabold text-secondary text-sm">
+                  Rp {Number(selectedTicketOrder.total || selectedTicketOrder.total_bayar || 0).toLocaleString('id-ID')}
+                </span>
               </div>
             </div>
 
