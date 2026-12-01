@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/authContext';
 import { useApp } from '../../context/AppContext';
+import { supabase } from '../../lib/supabaseClient';
 import { 
   Mail, 
   Lock, 
@@ -15,7 +16,7 @@ import {
 const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login: authLogin, session } = useAuth();
+  const { login: authLogin, session, isSeller, loading: authLoading, profileLoading } = useAuth();
   const { showToast } = useApp();
 
   const [email, setEmail] = useState('');
@@ -25,12 +26,21 @@ const LoginPage = () => {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  // If already logged in, redirect
+  // If already logged in and profile loaded, redirect based on database role
   React.useEffect(() => {
-    if (session) {
-      navigate('/');
+    if (!authLoading && !profileLoading && session) {
+      const from = typeof location.state?.from === 'string'
+        ? location.state.from
+        : location.state?.from?.pathname;
+      if (from) {
+        navigate(from, { replace: true });
+      } else if (isSeller) {
+        navigate('/seller/dashboard', { replace: true });
+      } else {
+        navigate('/', { replace: true });
+      }
     }
-  }, [session, navigate]);
+  }, [session, isSeller, authLoading, profileLoading, navigate, location.state]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -59,17 +69,30 @@ const LoginPage = () => {
         return;
       }
 
+      // Fetch user role directly from public.users table (never infer role from email)
+      let userRole = null;
+      if (data?.user?.id) {
+        const { data: userProfile } = await supabase
+          .from('users')
+          .select('role')
+          .eq('id_user', data.user.id)
+          .maybeSingle();
+        userRole = userProfile?.role || null;
+      }
+
       showToast('Berhasil masuk ke akun!', 'success');
 
-      // Check destination or role
-      const isSeller = email.includes('penjual') || email.includes('seller') || email.includes('kantin');
-      const from = location.state?.from?.pathname;
+      const isUserSeller = userRole === 'penjual' || userRole === 'seller';
+      const from = typeof location.state?.from === 'string'
+        ? location.state.from
+        : location.state?.from?.pathname;
+
       if (from) {
         navigate(from, { replace: true });
-      } else if (isSeller) {
-        navigate('/seller/dashboard');
+      } else if (isUserSeller) {
+        navigate('/seller/dashboard', { replace: true });
       } else {
-        navigate('/');
+        navigate('/', { replace: true });
       }
     } catch (err) {
       console.error('Error saat login:', err);

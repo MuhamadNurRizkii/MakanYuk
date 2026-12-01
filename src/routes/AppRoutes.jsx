@@ -1,9 +1,10 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 
-// Layouts
+// Layouts & Guards
 import CustomerLayout from '../layouts/CustomerLayout';
 import SellerLayout from '../layouts/SellerLayout';
+import ProtectedRoute from '../components/ProtectedRoute';
 
 // Customer Pages
 import HomePage from '../pages/customer/HomePage';
@@ -35,14 +36,35 @@ const AppRoutes = () => {
         <Route path="/menu" element={<MenuCatalogPage />} />
         <Route path="/menu/:id" element={<MenuDetailPage />} />
         <Route path="/cart" element={<CartPage />} />
-        <Route path="/checkout" element={<CheckoutPage />} />
-        <Route path="/orders" element={<OrderHistoryPage />} />
+        <Route
+          path="/checkout"
+          element={
+            <ProtectedRoute>
+              <CheckoutPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders"
+          element={
+            <ProtectedRoute>
+              <OrderHistoryPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
       </Route>
 
-      {/* Seller Dashboard Routes */}
-      <Route path="/seller" element={<SellerLayout />}>
+      {/* Seller Dashboard Routes — Hanya untuk role 'penjual' */}
+      <Route
+        path="/seller"
+        element={
+          <ProtectedRoute allowedRoles={['penjual', 'seller']}>
+            <SellerLayout />
+          </ProtectedRoute>
+        }
+      >
         <Route index element={<Navigate to="/seller/dashboard" replace />} />
         <Route path="dashboard" element={<SellerDashboardPage />} />
         <Route path="menu" element={<MenuManagementPage />} />

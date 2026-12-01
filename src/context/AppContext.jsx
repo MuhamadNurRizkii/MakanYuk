@@ -16,9 +16,8 @@ import { updateOrderStatus as serviceUpdateOrderStatus, formatOrderStatus } from
 const AppContext = createContext();
 
 export const AppProvider = ({ children }) => {
-  const { session, profile } = useAuth();
+  const { session, isSeller } = useAuth();
   const userId = session?.user?.id;
-  const isSeller = profile?.role === 'seller' || profile?.role === 'penjual' || session?.user?.email?.includes('penjual') || session?.user?.email?.includes('seller');
 
   // Menus state: solely from Supabase (no localStorage dummy/cache)
   const [menus, setMenus] = useState([]);
@@ -260,7 +259,7 @@ export const AppProvider = ({ children }) => {
         );
       } else if (eventType === 'UPDATE') {
         if (newRecord?.status_pesanan !== oldRecord?.status_pesanan) {
-          showToast(`Status pesanan #${newRecord?.kode_order} diperbarui ke ${newRecord?.status_pesanan}`, 'info');
+          showToast(`Status pesanan #${newRecord?.kode_order} diperbarui ke ${formatOrderStatus(newRecord?.status_pesanan)}`, 'info');
         }
       }
 
@@ -558,17 +557,19 @@ export const AppProvider = ({ children }) => {
   const updateOrderStatus = async (orderId, newStatus) => {
     try {
       await serviceUpdateOrderStatus(orderId, newStatus);
+      setOrders(prev => prev.map(o => {
+        if (o.id === orderId || o.kode_order === orderId || String(o.id_order) === String(orderId)) {
+          return { ...o, status: newStatus, status_pesanan: newStatus };
+        }
+        return o;
+      }));
+      showToast(`Status pesanan #${orderId} diubah ke ${formatOrderStatus(newStatus)}`, 'success');
+      return true;
     } catch (e) {
-      console.warn("Gagal update status pesanan via orderService:", e);
+      console.error("Gagal update status pesanan via orderService:", e);
+      showToast(e.message || `Gagal mengubah status pesanan #${orderId}.`, 'error');
+      return false;
     }
-
-    setOrders(prev => prev.map(o => {
-      if (o.id === orderId || o.kode_order === orderId || String(o.id_order) === String(orderId)) {
-        return { ...o, status: newStatus, status_pesanan: newStatus };
-      }
-      return o;
-    }));
-    showToast(`Status pesanan #${orderId} diubah ke ${formatOrderStatus(newStatus)}`);
   };
 
   return (

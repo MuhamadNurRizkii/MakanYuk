@@ -99,10 +99,17 @@ export const AuthProvider = ({ children }) => {
     return res;
   };
 
+  const role = profile?.role || null;
+  const isSeller = role === "penjual" || role === "seller";
+  const isCustomer = role === "pelanggan" || role === "customer";
+
   const value = {
     session,
     user: session?.user ?? null,
     profile,
+    role,
+    isSeller,
+    isCustomer,
     loading,
     profileLoading,
     login,

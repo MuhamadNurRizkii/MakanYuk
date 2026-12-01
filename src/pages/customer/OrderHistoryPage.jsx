@@ -128,17 +128,22 @@ const OrderHistoryPage = () => {
     return true;
   });
 
-  const handleReorder = (order) => {
-    (order.items || []).forEach(item => {
-      addToCart({
+  const handleReorder = async (order) => {
+    const items = order.items || [];
+    if (items.length === 0) {
+      showToast("Tidak ada item menu pada pesanan ini.", "error");
+      return;
+    }
+
+    for (const item of items) {
+      await addToCart({
         id: item.id || item.menuId,
         id_menu: item.id || item.menuId,
         nama_menu: item.name,
         harga: item.price,
         foto: item.image
       }, item.quantity, item.notes || "");
-    });
-    showToast("Menu pesanan dimasukkan ke keranjang!");
+    }
   };
 
   // State jika belum login

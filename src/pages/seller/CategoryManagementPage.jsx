@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 
 const CategoryManagementPage = () => {
-  const { sellerProfile, showToast } = useApp();
+  const { sellerProfile, showToast, fetchCategories } = useApp();
 
   // State
   const [categories, setCategories] = useState([]);
@@ -39,40 +39,24 @@ const CategoryManagementPage = () => {
   const [categoryNameInput, setCategoryNameInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Fetch categories on mount
+  // Fetch categories on mount (murni dari Supabase, tanpa localStorage fallback)
   const fetchCategoryList = async () => {
     try {
       setLoading(true);
       setError(null);
       const data = await getCategories();
-      setCategories(data);
+      setCategories(data || []);
     } catch (err) {
-      console.error("Gagal memuat kategori:", err);
-      // Fallback ke localStorage jika Supabase offline / error
-      try {
-        const saved = localStorage.getItem('kantinkita_categories');
-        if (saved) {
-          setCategories(JSON.parse(saved));
-        } else {
-          // Inisialisasi awal jika kosong
-          const initial = [
-            { id_kategori: 1, nama_kategori: 'Nasi & Lauk' },
-            { id_kategori: 2, nama_kategori: 'Mie & Pasta' },
-            { id_kategori: 3, nama_kategori: 'Camilan' },
-            { id_kategori: 4, nama_kategori: 'Minuman' }
-          ];
-          setCategories(initial);
-          localStorage.setItem('kantinkita_categories', JSON.stringify(initial));
-        }
-      } catch (localErr) {
-        setError(err.message || 'Gagal mengambil data kategori.');
-      }
+      console.error("Gagal memuat kategori dari Supabase:", err);
+      setCategories([]);
+      setError(err.message || 'Gagal mengambil data kategori dari database.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
+    localStorage.removeItem('kantinkita_categories');
     fetchCategoryList();
   }, []);
 
@@ -119,23 +103,16 @@ const CategoryManagementPage = () => {
 
     setSubmitting(true);
     try {
-      try {
-        const newCat = await createCategory(nama);
-        setCategories(prev => [...prev, newCat].sort((a, b) => a.nama_kategori.localeCompare(b.nama_kategori)));
-      } catch (sbErr) {
-        // Fallback local state & localStorage jika gagal
-        console.warn("Menggunakan local fallback:", sbErr);
-        const newId = categories.length ? Math.max(...categories.map(c => c.id_kategori || 0)) + 1 : 1;
-        const localCat = { id_kategori: newId, nama_kategori: nama };
-        const updated = [...categories, localCat].sort((a, b) => a.nama_kategori.localeCompare(b.nama_kategori));
-        setCategories(updated);
-        localStorage.setItem('kantinkita_categories', JSON.stringify(updated));
+      const newCat = await createCategory(nama);
+      setCategories(prev => [...prev, newCat].sort((a, b) => a.nama_kategori.localeCompare(b.nama_kategori)));
+      if (fetchCategories) {
+        await fetchCategories();
       }
-
       showToast(`Kategori "${nama}" berhasil ditambahkan!`, "success");
       handleCloseModal();
     } catch (err) {
-      showToast(err.message || "Gagal menambahkan kategori.", "error");
+      console.error("Gagal menambahkan kategori:", err);
+      showToast(err.message || "Gagal menambahkan kategori ke database.", "error");
     } finally {
       setSubmitting(false);
     }
@@ -153,20 +130,20 @@ const CategoryManagementPage = () => {
     setSubmitting(true);
     try {
       const id = selectedCategory.id_kategori;
-      try {
-        const updated = await updateCategory(id, nama);
-        setCategories(prev => prev.map(c => c.id_kategori === id ? { ...c, nama_kategori: nama } : c).sort((a, b) => a.nama_kategori.localeCompare(b.nama_kategori)));
-      } catch (sbErr) {
-        console.warn("Menggunakan local fallback:", sbErr);
-        const updated = categories.map(c => c.id_kategori === id ? { ...c, nama_kategori: nama } : c).sort((a, b) => a.nama_kategori.localeCompare(b.nama_kategori));
-        setCategories(updated);
-        localStorage.setItem('kantinkita_categories', JSON.stringify(updated));
+      await updateCategory(id, nama);
+      setCategories(prev =>
+        prev
+          .map(c => (c.id_kategori === id ? { ...c, nama_kategori: nama } : c))
+          .sort((a, b) => a.nama_kategori.localeCompare(b.nama_kategori))
+      );
+      if (fetchCategories) {
+        await fetchCategories();
       }
-
       showToast(`Kategori berhasil diubah menjadi "${nama}"!`, "success");
       handleCloseModal();
     } catch (err) {
-      showToast(err.message || "Gagal memperbarui kategori.", "error");
+      console.error("Gagal memperbarui kategori:", err);
+      showToast(err.message || "Gagal memperbarui kategori di database.", "error");
     } finally {
       setSubmitting(false);
     }
@@ -180,19 +157,22 @@ const CategoryManagementPage = () => {
     const nama = selectedCategory.nama_kategori;
 
     try {
-      try {
-        await deleteCategory(id);
-      } catch (sbErr) {
-        console.warn("Menggunakan local fallback:", sbErr);
+      await deleteCategory(id);
+      setCategories(prev => prev.filter(c => c.id_kategori !== id));
+      if (fetchCategories) {
+        await fetchCategories();
       }
-      const updated = categories.filter(c => c.id_kategori !== id);
-      setCategories(updated);
-      localStorage.setItem('kantinkita_categories', JSON.stringify(updated));
-
       showToast(`Kategori "${nama}" berhasil dihapus.`, "info");
       handleCloseModal();
     } catch (err) {
-      showToast(err.message || "Gagal menghapus kategori.", "error");
+      console.error("Gagal menghapus kategori:", err);
+      const isFkError = err?.code === '23503' || String(err?.message || '').toLowerCase().includes('foreign key');
+      showToast(
+        isFkError
+          ? `Kategori "${nama}" tidak dapat dihapus karena masih digunakan oleh menu.`
+          : err.message || "Gagal menghapus kategori dari database.",
+        "error"
+      );
     } finally {
       setSubmitting(false);
     }

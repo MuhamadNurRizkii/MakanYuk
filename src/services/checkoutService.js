@@ -48,7 +48,7 @@ export const checkoutCart = async ({
   }
 
   if (!data?.success) {
-    throw new Error("Checkout gagal diproses.");
+    throw new Error(data?.message || "Checkout gagal diproses.");
   }
 
   return data;

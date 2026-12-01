@@ -31,7 +31,11 @@ const SellerDashboardPage = () => {
     return s === 'diproses' || s === 'sedang dimasak';
   });
 
-  const totalRevenue = orders.reduce((sum, o) => sum + (Number(o.total || o.total_bayar || 0)), 0);
+  const paidOrders = orders.filter(o => {
+    const p = String(o.status_pembayaran || o.paymentStatus || '').toLowerCase();
+    return p === 'dibayar' || p === 'lunas';
+  });
+  const totalRevenue = paidOrders.reduce((sum, o) => sum + (Number(o.total || o.total_bayar || 0)), 0);
 
   // Top menus from current list
   const topMenus = menus.slice(0, 4);
@@ -102,7 +106,7 @@ const SellerDashboardPage = () => {
               Rp {totalRevenue.toLocaleString('id-ID')}
             </span>
             <span className="text-[11px] text-on-surface-variant block mt-1">
-              QRIS & Tunai di Kasir
+              Dari {paidOrders.length} pesanan lunas
             </span>
           </div>
         </div>

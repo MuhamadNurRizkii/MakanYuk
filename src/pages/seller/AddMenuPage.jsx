@@ -37,23 +37,14 @@ const AddMenuPage = () => {
       try {
         setLoadingCategories(true);
         const data = await getCategories();
-        setCategories(data);
-        if (data.length > 0) {
+        setCategories(data || []);
+        if (data && data.length > 0) {
           setCategoryId(data[0].id_kategori);
         }
       } catch (err) {
-        console.error("Gagal memuat kategori:", err);
-        // Fallback localStorage jika offline
-        try {
-          const saved = localStorage.getItem('kantinkita_categories');
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            setCategories(parsed);
-            if (parsed.length > 0) setCategoryId(parsed[0].id_kategori);
-          }
-        } catch (e) {
-          console.error(e);
-        }
+        console.error("Gagal memuat kategori dari Supabase:", err);
+        setCategories([]);
+        setErrorMessage(err.message || "Gagal memuat daftar kategori dari database.");
       } finally {
         setLoadingCategories(false);
       }

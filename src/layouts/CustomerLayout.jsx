@@ -7,7 +7,7 @@ import { ShoppingCart, MapPin, ChevronDown, UtensilsCrossed, Clock, User, LogOut
 const CustomerLayout = () => {
   const location = useLocation();
   const { cartCount, showToast } = useApp();
-  const { session, user: authUser, profile, logout: authLogout } = useAuth();
+  const { session, user: authUser, profile, isSeller, logout: authLogout } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
 
   const isActive = (path) => {
@@ -19,8 +19,7 @@ const CustomerLayout = () => {
   const isLoggedIn = !!session?.user;
   const displayName = profile?.nama || authUser?.user_metadata?.nama || authUser?.email?.split('@')[0] || "Mahasiswa";
   const displayShortName = displayName.split(' ')[0];
-  const isSeller = profile?.role === 'seller' || profile?.role === 'penjual' || authUser?.email?.includes('penjual') || authUser?.email?.includes('seller');
-  const roleBadge = isSeller ? "Mitra Kantin" : (profile?.role || "Mahasiswa");
+  const roleBadge = isSeller ? "Mitra Kantin" : (profile?.role === 'pelanggan' ? "Pelanggan" : (profile?.role || "Mahasiswa"));
   const displayEmail = profile?.email || authUser?.email || "";
 
   const handleLogout = async () => {
