@@ -124,14 +124,14 @@ const OrderManagementPage = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-secondary">
-            Dapur & Pickup Kantin
+          <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-luxury-gold">
+            Dapur & Pengambilan Restoran
           </span>
-          <h1 className="text-2xl font-bold text-primary font-headline-md mt-0.5">
+          <h1 className="text-2xl font-bold text-luxury-black tracking-tight mt-0.5">
             Kelola Pesanan Masuk
           </h1>
-          <p className="text-xs text-on-surface-variant">
-            Pantau dan perbarui status hidangan saat dimasak dan siap diambil di counter kantin kampus.
+          <p className="text-xs text-luxury-gray-dark">
+            Pantau dan perbarui status hidangan saat dimasak dan siap diambil pelanggan.
           </p>
         </div>
 
@@ -182,8 +182,8 @@ const OrderManagementPage = () => {
         <div className="p-12 text-center rounded-3xl bg-surface-container-lowest border border-surface-container shadow-sm">
           <ShoppingBag className="w-12 h-12 text-on-surface-variant mx-auto mb-3 opacity-60" />
           <h3 className="text-base font-bold text-on-surface">Tidak ada pesanan pada filter ini</h3>
-          <p className="text-xs text-on-surface-variant mt-1">
-            Pesanan baru dari mahasiswa akan muncul secara otomatis di sini secara real-time.
+          <p className="text-xs text-luxury-gray-dark mt-1">
+            Pesanan baru dari pelanggan akan muncul secara otomatis di sini secara real-time.
           </p>
         </div>
       ) : (
@@ -212,7 +212,7 @@ const OrderManagementPage = () => {
 
             const items = (order.order_details || order.items || []).map(d => ({
               id: d.id_menu || d.id,
-              name: d.nama_menu_snapshot || d.name || d.nama_menu || "Menu Kantin",
+              name: d.nama_menu_snapshot || d.name || d.nama_menu || "Menu Restoran",
               price: Number(d.harga_satuan || d.price || d.harga || 0),
               quantity: Number(d.jumlah || d.quantity || 1),
               image: d.menus?.foto ? getMenuImageUrl(d.menus.foto) : (d.image || d.foto || "/assets/images/img_04.png"),
@@ -249,14 +249,14 @@ const OrderManagementPage = () => {
                     </span>
 
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-bold ${
+                      className={`px-3 py-1 rounded-badge text-xs font-bold ${
                         isReady
-                          ? 'bg-secondary-fixed text-on-secondary-fixed animate-pulse'
+                          ? 'bg-luxury-gold text-luxury-black'
                           : isCooking
-                          ? 'bg-primary-fixed text-on-primary-fixed'
+                          ? 'bg-luxury-black text-luxury-gold'
                           : isPending
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-surface-container text-on-surface-variant'
+                          ? 'bg-warning-container text-on-warning-container'
+                          : 'bg-success-container text-on-success-container'
                       }`}
                     >
                       {formatOrderStatus(currentStatus)}

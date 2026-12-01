@@ -2,22 +2,19 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { getMenuImageUrl } from '../../services/menuService';
+import { BRAND_CONFIG } from '../../config/brand';
 import { 
   ArrowRight, 
-  Info, 
   Plus, 
   Clock, 
   Store, 
   CheckCircle2, 
   ShoppingBag, 
   QrCode, 
-  Flame, 
   UtensilsCrossed,
-  Zap,
-  Tag,
   AlertCircle,
   RefreshCw,
-  Loader2
+  Sparkles
 } from 'lucide-react';
 
 const HomePage = () => {
@@ -44,146 +41,129 @@ const HomePage = () => {
     });
   }, [menus, selectedCategory]);
 
-  // Popular items from current menus
+  // Menu unggulan berdasarkan filter
   const popularMenus = useMemo(() => {
     return filteredMenus.slice(0, 8);
   }, [filteredMenus]);
 
-  // Budget items under 12k from current menus
-  const budgetMenus = useMemo(() => {
-    return menus.filter(m => Number(m.harga || m.price || 0) <= 12000).slice(0, 4);
+  // Rekomendasi hidangan pilihan
+  const recommendedMenus = useMemo(() => {
+    return menus.filter(m => (m.tersedia ?? true) && (m.stok ?? 1) > 0).slice(0, 4);
   }, [menus]);
 
   const featuredItem = menus.length > 0 ? (menus.find(m => (m.tersedia ?? true) && (m.stok ?? 1) > 0) || menus[0]) : null;
 
   return (
-    <div className="flex flex-col w-full pb-16">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden pt-8 pb-14 bg-gradient-to-b from-surface-container-low via-surface to-surface">
-        {/* Ambient Accents */}
-        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-secondary/10 blur-3xl pointer-events-none"></div>
-        <div className="absolute top-1/2 -left-20 w-80 h-80 rounded-full bg-primary/10 blur-3xl pointer-events-none"></div>
-
+    <div className="flex flex-col w-full pb-20 bg-luxury-gray-light">
+      {/* Dark Luxury Hero Section */}
+      <section className="relative bg-luxury-black text-white pt-12 pb-16 md:pt-16 md:pb-24 border-b border-white/10">
         <div className="max-w-[1200px] mx-auto px-4 md:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Left Content */}
-            <div className="lg:col-span-7 flex flex-col gap-6">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-container-high w-fit shadow-sm border border-surface-container">
-                <span className="w-2.5 h-2.5 rounded-full bg-secondary animate-pulse"></span>
-                <span className="text-xs uppercase tracking-wider text-secondary font-bold font-label-sm">
-                  Layanan Pre-Order Kantin Kampus
+            <div className="lg:col-span-6 flex flex-col gap-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-badge bg-white/5 border border-luxury-gold/30 w-fit">
+                <span className="w-2 h-2 rounded-full bg-luxury-gold"></span>
+                <span className="text-[11px] uppercase tracking-[0.16em] text-luxury-gold font-semibold">
+                  Pre-Order Restoran Modern
                 </span>
               </div>
 
-              <div className="flex flex-col gap-3">
-                <h1 className="font-headline-lg text-4xl sm:text-5xl lg:text-[44px] text-primary font-extrabold tracking-tight leading-[1.15]">
-                  Makan Enak, <br />
-                  <span className="text-secondary underline decoration-secondary-container decoration-wavy decoration-2">
-                    Tetap Hemat!
+              <div className="flex flex-col gap-4">
+                <h1 className="text-4xl sm:text-5xl lg:text-[48px] text-white font-bold tracking-tight leading-[1.12]">
+                  Cita Rasa Istimewa, <br />
+                  <span className="text-luxury-gold">
+                    Disajikan Tepat Waktu.
                   </span>
                 </h1>
-                <p className="font-body-lg text-base sm:text-lg text-on-surface-variant max-w-xl leading-relaxed mt-1">
-                  Pesan makanan favoritmu sebelum jam istirahat kuliah tiba. Ambil langsung di counter pickup kantin tanpa antre panjang!
+                <p className="text-base text-luxury-gray max-w-lg leading-relaxed">
+                  {BRAND_CONFIG.tagline} Pesan hidangan pilihan Anda lebih awal dan ambil sesuai jadwal tanpa menunggu lama.
                 </p>
               </div>
 
               {/* CTAs */}
-              <div className="flex flex-wrap items-center gap-4 pt-1">
+              <div className="flex flex-wrap items-center gap-4 pt-2">
                 <Link
                   to="/menu"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 bg-primary-container text-on-primary font-label-lg font-semibold rounded-xl shadow-md hover:bg-primary transition-all duration-200 transform hover:-translate-y-0.5"
+                  className="inline-flex items-center gap-2.5 px-6 py-3.5 bg-luxury-gold text-luxury-black font-semibold text-sm rounded-btn hover:bg-luxury-gold-hover transition-colors"
                 >
-                  <span>Lihat Menu Sekarang</span>
-                  <ArrowRight className="w-5 h-5" />
+                  <span>Jelajahi Menu</span>
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
 
                 <a
                   href="#langkah-order"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 bg-surface-container-lowest text-primary font-label-lg font-semibold rounded-xl shadow-sm border border-outline-variant/30 hover:bg-surface-container transition-colors"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 bg-transparent text-white font-medium text-sm rounded-btn border border-white/20 hover:border-luxury-gold hover:text-luxury-gold transition-colors"
                 >
-                  <Info className="w-4 h-4 text-secondary" />
-                  <span>Cara Pre-Order</span>
+                  <span>Cara Pemesanan</span>
                 </a>
               </div>
 
-              {/* Value Prop Badges */}
-              <div className="grid grid-cols-2 sm:grid-cols-2 gap-3 pt-2">
-                <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-surface-container-lowest shadow-sm border border-surface-container">
-                  <span className="text-lg">⚡</span>
-                  <span className="text-xs sm:text-sm font-semibold text-on-surface">Pesan Cepat via Web</span>
+              {/* Minimalist Key Metrics / Highlights */}
+              <div className="grid grid-cols-3 gap-4 pt-6 mt-2 border-t border-white/10">
+                <div>
+                  <span className="text-xs text-luxury-gray block">Pemesanan</span>
+                  <span className="text-sm font-semibold text-white mt-0.5 block">Pre-Order Terjadwal</span>
                 </div>
-                <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-surface-container-lowest shadow-sm border border-surface-container">
-                  <span className="text-lg">🏷️</span>
-                  <span className="text-xs sm:text-sm font-semibold text-on-surface">Mulai Rp 10.000</span>
+                <div>
+                  <span className="text-xs text-luxury-gray block">Pembayaran</span>
+                  <span className="text-sm font-semibold text-white mt-0.5 block">QRIS & Tunai</span>
                 </div>
-                <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-surface-container-lowest shadow-sm border border-surface-container">
-                  <span className="text-lg">🛍️</span>
-                  <span className="text-xs sm:text-sm font-semibold text-on-surface">Ambil Tanpa Antre</span>
-                </div>
-                <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-surface-container-lowest shadow-sm border border-surface-container">
-                  <span className="text-lg">💳</span>
-                  <span className="text-xs sm:text-sm font-semibold text-on-surface">Bayar QRIS & Tunai</span>
+                <div>
+                  <span className="text-xs text-luxury-gray block">Jam Layanan</span>
+                  <span className="text-sm font-semibold text-luxury-gold mt-0.5 block">{BRAND_CONFIG.openHours}</span>
                 </div>
               </div>
             </div>
 
             {/* Right Visual Showcase */}
-            <div className="lg:col-span-5 relative mt-6 lg:mt-0">
-              <div className="relative w-full aspect-square max-w-[460px] mx-auto">
-                {/* Backdrop glow layer */}
-                <div className="absolute inset-4 rounded-3xl bg-secondary-fixed opacity-40 transform rotate-3 scale-105"></div>
+            <div className="lg:col-span-6">
+              <div className="relative w-full aspect-[4/3] lg:aspect-[5/4] rounded-card overflow-hidden border border-white/15 bg-white/5 shadow-elevated">
+                <img
+                  className="w-full h-full object-cover"
+                  src={featuredItem ? (getMenuImageUrl(featuredItem.foto) || "/assets/images/img_03.png") : "/assets/images/img_03.png"}
+                  alt={featuredItem ? (featuredItem.nama_menu || featuredItem.name) : `${BRAND_CONFIG.name} Signature Dish`}
+                  onError={(e) => { e.target.src = "/assets/images/img_03.png"; }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-luxury-black/90 via-luxury-black/20 to-transparent"></div>
 
-                {/* Main Hero Image Card */}
-                <div className="relative w-full h-full rounded-2xl overflow-hidden shadow-xl bg-surface-container-lowest border border-surface-container">
-                  <img
-                    className="w-full h-full object-cover"
-                    src="/assets/images/img_03.png"
-                    alt="KantinKita Food Preorder"
-                  />
-                  {/* Dark gradient overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-inverse-surface/80 via-transparent to-transparent"></div>
+                {/* Top Badge */}
+                <div className="absolute top-4 left-4 flex items-center gap-2 px-3 py-1.5 rounded-badge bg-luxury-black/85 backdrop-blur-sm border border-white/15">
+                  <Store className="w-3.5 h-3.5 text-luxury-gold" />
+                  <span className="text-xs font-medium text-white">{BRAND_CONFIG.location}</span>
+                </div>
 
-                  {/* Top Floating Counter Badge */}
-                  <div className="absolute top-4 left-4 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-lowest/95 backdrop-blur-md shadow-md border border-outline-variant/30">
-                    <Store className="w-4 h-4 text-secondary" />
-                    <span className="text-xs font-bold text-primary">Loket Kantin Utama • Lt. 1</span>
+                {/* Bottom Featured Dish Card */}
+                <div className="absolute bottom-4 left-4 right-4 p-4 rounded-card bg-luxury-black/90 backdrop-blur-md border border-white/15 flex items-center justify-between gap-4">
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-[10px] uppercase tracking-[0.15em] text-luxury-gold font-semibold">
+                      Hidangan Unggulan
+                    </span>
+                    <h2 className="text-base font-bold text-white truncate mt-0.5">
+                      {featuredItem ? (featuredItem.nama_menu || featuredItem.name) : "Katalog Menu Restoran"}
+                    </h2>
+                    <span className="text-sm font-bold text-luxury-gold mt-0.5">
+                      {featuredItem ? `Rp ${Number(featuredItem.harga || featuredItem.price || 0).toLocaleString('id-ID')}` : "Lihat semua hidangan"}
+                    </span>
                   </div>
 
-                  {/* Bottom Floating Info Overlay */}
-                  <div className="absolute bottom-4 left-4 right-4 p-4 rounded-xl bg-surface-container-lowest/95 backdrop-blur-md shadow-lg border border-outline-variant/20 flex items-center justify-between gap-3">
-                    <div className="flex flex-col min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed text-[11px] font-bold uppercase">
-                          Pre-Order
-                        </span>
-                        <span className="text-xs text-on-surface-variant font-medium">Pickup Kantin</span>
-                      </div>
-                      <h2 className="text-sm font-bold text-on-surface truncate mt-1">
-                        {featuredItem ? (featuredItem.nama_menu || featuredItem.name) : "Katalog Makanan Kantin"}
-                      </h2>
-                      <span className="text-base font-bold text-secondary">
-                        {featuredItem ? `Rp ${(featuredItem.harga || featuredItem.price).toLocaleString('id-ID')}` : "Pesan sekarang"}
-                      </span>
-                    </div>
-
-                    {featuredItem ? (
-                      <button
-                        onClick={() => addToCart(featuredItem, 1)}
-                        className="flex-shrink-0 w-10 h-10 rounded-xl bg-primary-container text-on-primary hover:bg-primary transition-all flex items-center justify-center shadow-md active:scale-95"
-                        title="Tambah ke Keranjang"
-                      >
-                        <Plus className="w-5 h-5" />
-                      </button>
-                    ) : (
-                      <Link
-                        to="/menu"
-                        className="flex-shrink-0 w-10 h-10 rounded-xl bg-primary-container text-on-primary hover:bg-primary transition-all flex items-center justify-center shadow-md active:scale-95"
-                        title="Lihat Menu"
-                      >
-                        <ArrowRight className="w-5 h-5" />
-                      </Link>
-                    )}
-                  </div>
+                  {featuredItem ? (
+                    <button
+                      onClick={() => addToCart(featuredItem, 1)}
+                      className="flex-shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-btn bg-luxury-gold text-luxury-black hover:bg-luxury-gold-hover transition-colors text-xs font-bold active:scale-95"
+                      title="Tambah ke Keranjang"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Pesan</span>
+                    </button>
+                  ) : (
+                    <Link
+                      to="/menu"
+                      className="flex-shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-btn bg-luxury-gold text-luxury-black hover:bg-luxury-gold-hover transition-colors text-xs font-bold"
+                    >
+                      <span>Menu</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>
@@ -191,159 +171,153 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Quick Steps / Cara Pre-Order */}
-      <section className="py-14 bg-surface-container-low" id="langkah-order">
+      {/* Quick Steps / Cara Pemesanan */}
+      <section className="py-16 bg-white border-b border-outline-variant" id="langkah-order">
         <div className="max-w-[1200px] mx-auto px-4 md:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-10">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-secondary">
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-luxury-gold">
                 Alur Pemesanan
               </span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-primary mt-1 font-headline-md">
-                3 Langkah Mudah Makan Tanpa Antre
+              <h2 className="text-2xl sm:text-3xl font-bold text-luxury-black mt-1 tracking-tight">
+                Pengalaman Pesan Tanpa Antre
               </h2>
             </div>
-            <span className="text-sm text-on-surface-variant">
-              Langsung ambil di loket kantin kampus saat bel berbunyi
+            <span className="text-sm text-luxury-gray-dark">
+              Tiga langkah sederhana untuk menikmati hidangan hangat tepat waktu
             </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Step 1 */}
-            <div className="relative p-6 rounded-2xl bg-surface-container-lowest shadow-sm border border-surface-container flex flex-col justify-between overflow-hidden group hover:shadow-md transition-shadow">
-              <div className="absolute -right-4 -bottom-4 font-display-lg text-[100px] text-surface-container-highest/40 font-extrabold select-none pointer-events-none leading-none">
-                01
-              </div>
-              <div className="flex flex-col gap-3 relative z-10">
-                <div className="w-12 h-12 rounded-xl bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed">
-                  <UtensilsCrossed className="w-6 h-6 text-secondary" />
+            <div className="p-6 rounded-card bg-luxury-gray-light border border-outline-variant flex flex-col justify-between gap-5">
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-btn bg-luxury-black text-luxury-gold flex items-center justify-center">
+                    <UtensilsCrossed className="w-5 h-5" />
+                  </div>
+                  <span className="text-xs font-bold text-luxury-gray tracking-widest">01</span>
                 </div>
-                <h3 className="text-lg font-bold text-on-surface">1. Pilih Menu & Waktu Ambil</h3>
-                <p className="text-sm text-on-surface-variant leading-relaxed">
-                  Tentukan hidangan favoritmu dan atur estimasi pickup sesuai jeda waktu perkuliahan atau tugas kelompok.
+                <h3 className="text-base font-bold text-luxury-black">Pilih Menu & Waktu Ambil</h3>
+                <p className="text-sm text-luxury-gray-dark leading-relaxed">
+                  Pilih hidangan favorit dari katalog restoran kami dan tentukan waktu pengambilan sesuai jadwal Anda.
                 </p>
               </div>
-              <div className="mt-6 pt-3 flex items-center gap-2 text-primary text-xs font-semibold">
-                <Clock className="w-4 h-4" />
-                <span>Atur jam jeda kuliah</span>
+              <div className="pt-3 border-t border-outline-variant flex items-center gap-2 text-luxury-black text-xs font-semibold">
+                <Clock className="w-3.5 h-3.5 text-luxury-gold" />
+                <span>Jadwal fleksibel</span>
               </div>
             </div>
 
             {/* Step 2 */}
-            <div className="relative p-6 rounded-2xl bg-surface-container-lowest shadow-sm border border-surface-container flex flex-col justify-between overflow-hidden group hover:shadow-md transition-shadow">
-              <div className="absolute -right-4 -bottom-4 font-display-lg text-[100px] text-surface-container-highest/40 font-extrabold select-none pointer-events-none leading-none">
-                02
-              </div>
-              <div className="flex flex-col gap-3 relative z-10">
-                <div className="w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
-                  <QrCode className="w-6 h-6 text-primary" />
+            <div className="p-6 rounded-card bg-luxury-gray-light border border-outline-variant flex flex-col justify-between gap-5">
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-btn bg-luxury-black text-luxury-gold flex items-center justify-center">
+                    <QrCode className="w-5 h-5" />
+                  </div>
+                  <span className="text-xs font-bold text-luxury-gray tracking-widest">02</span>
                 </div>
-                <h3 className="text-lg font-bold text-on-surface">2. Konfirmasi & Bayar</h3>
-                <p className="text-sm text-on-surface-variant leading-relaxed">
-                  Selesaikan pesanan secara instan dengan scan QRIS kampus atau pilih opsi bayar tunai di kasir saat ambil.
+                <h3 className="text-base font-bold text-luxury-black">Konfirmasi & Pembayaran</h3>
+                <p className="text-sm text-luxury-gray-dark leading-relaxed">
+                  Selesaikan pembayaran secara praktis melalui QRIS atau pilih pembayaran tunai langsung di kasir restoran.
                 </p>
               </div>
-              <div className="mt-6 pt-3 flex items-center gap-2 text-primary text-xs font-semibold">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>QRIS semua e-wallet & Cash</span>
+              <div className="pt-3 border-t border-outline-variant flex items-center gap-2 text-luxury-black text-xs font-semibold">
+                <CheckCircle2 className="w-3.5 h-3.5 text-luxury-gold" />
+                <span>QRIS & Tunai terverifikasi</span>
               </div>
             </div>
 
             {/* Step 3 */}
-            <div className="relative p-6 rounded-2xl bg-surface-container-lowest shadow-sm border border-surface-container flex flex-col justify-between overflow-hidden group hover:shadow-md transition-shadow">
-              <div className="absolute -right-4 -bottom-4 font-display-lg text-[100px] text-surface-container-highest/40 font-extrabold select-none pointer-events-none leading-none">
-                03
-              </div>
-              <div className="flex flex-col gap-3 relative z-10">
-                <div className="w-12 h-12 rounded-xl bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed">
-                  <ShoppingBag className="w-6 h-6 text-tertiary" />
+            <div className="p-6 rounded-card bg-luxury-gray-light border border-outline-variant flex flex-col justify-between gap-5">
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-btn bg-luxury-black text-luxury-gold flex items-center justify-center">
+                    <ShoppingBag className="w-5 h-5" />
+                  </div>
+                  <span className="text-xs font-bold text-luxury-gray tracking-widest">03</span>
                 </div>
-                <h3 className="text-lg font-bold text-on-surface">3. Tunjukkan Kode & Ambil</h3>
-                <p className="text-sm text-on-surface-variant leading-relaxed">
-                  Saat notifikasi pesanan siap, datangi loket pickup KantinKita dan tunjukkan nomor tiket pesananmu.
+                <h3 className="text-base font-bold text-luxury-black">Tunjukkan Kode Pesanan</h3>
+                <p className="text-sm text-luxury-gray-dark leading-relaxed">
+                  Pantau status pesanan secara real-time dan tunjukkan kode pengambilan saat hidangan Anda siap disajikan.
                 </p>
               </div>
-              <div className="mt-6 pt-3 flex items-center gap-2 text-secondary text-xs font-bold">
-                <Zap className="w-4 h-4" />
-                <span>Ambil & langsung makan!</span>
+              <div className="pt-3 border-t border-outline-variant flex items-center gap-2 text-luxury-black text-xs font-semibold">
+                <Sparkles className="w-3.5 h-3.5 text-luxury-gold" />
+                <span>Sajian hangat & siap ambil</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Categories Filter Pills */}
-      <section className="py-8 bg-surface">
+      {/* Categories & Featured Menu Section */}
+      <section className="py-14 bg-luxury-gray-light" id="menu-populer">
         <div className="max-w-[1200px] mx-auto px-4 md:px-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold text-on-surface">Kategori Menu</h2>
-            <Link to="/menu" className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
-              Lihat Semua <ArrowRight className="w-3.5 h-3.5" />
+          {/* Header & Filter */}
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-luxury-gold">
+                Kurasi Kuliner
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-bold text-luxury-black tracking-tight mt-1">
+                Menu Unggulan Restoran
+              </h2>
+            </div>
+
+            <Link
+              to="/menu"
+              className="text-xs font-semibold text-luxury-black hover:text-luxury-gold transition-colors inline-flex items-center gap-1.5 w-fit"
+            >
+              <span>Lihat Seluruh Katalog</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none">
+          {/* Sharp Category Filter Tabs */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-3 scrollbar-none mb-8">
             {categoryPills.map((cat) => (
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-4 py-2.5 rounded-full text-xs font-semibold flex-shrink-0 transition-all ${
+                className={`px-4 py-2 rounded-btn text-xs font-semibold flex-shrink-0 transition-all ${
                   selectedCategory === cat.id
-                    ? 'bg-primary-container text-on-primary shadow-sm'
-                    : 'bg-surface-container-lowest text-on-surface-variant hover:text-on-surface shadow-sm border border-surface-container'
+                    ? 'bg-luxury-black text-luxury-gold border border-luxury-black shadow-sm'
+                    : 'bg-white text-luxury-gray-dark hover:text-luxury-black border border-outline-variant'
                 }`}
               >
                 {cat.label}
               </button>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* Section 1: Menu Pilihan Hari Ini */}
-      <section className="py-10 bg-surface" id="menu-populer">
-        <div className="max-w-[1200px] mx-auto px-4 md:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-8">
-            <div>
-              <div className="flex items-center gap-1.5 text-secondary text-xs font-bold uppercase tracking-wider">
-                <Flame className="w-4 h-4 text-secondary fill-secondary" />
-                <span>Paling Dicari Mahasiswa</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-primary tracking-tight mt-1">
-                Menu Pilihan Hari Ini
-              </h2>
-            </div>
-            <p className="text-xs sm:text-sm text-on-surface-variant">
-              Estimasi persiapan tepat waktu, siap di loket pengambilan
-            </p>
-          </div>
 
           {/* Loading State */}
           {menusLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden shadow-sm border border-surface-container animate-pulse">
-                  <div className="w-full aspect-[4/3] bg-surface-container"></div>
-                  <div className="p-4 flex flex-col gap-2">
-                    <div className="h-3 w-16 bg-surface-container rounded"></div>
-                    <div className="h-4 w-3/4 bg-surface-container rounded"></div>
-                    <div className="h-3 w-full bg-surface-container rounded"></div>
-                    <div className="h-8 w-full bg-surface-container rounded mt-2"></div>
+                <div key={i} className="flex flex-col rounded-card bg-white overflow-hidden shadow-card border border-outline-variant animate-pulse">
+                  <div className="w-full aspect-[4/3] bg-surface-container-high"></div>
+                  <div className="p-4 flex flex-col gap-2.5">
+                    <div className="h-3 w-16 bg-surface-container-high rounded-sm"></div>
+                    <div className="h-4 w-3/4 bg-surface-container-high rounded-sm"></div>
+                    <div className="h-3 w-full bg-surface-container-high rounded-sm"></div>
+                    <div className="h-8 w-full bg-surface-container-high rounded-sm mt-2"></div>
                   </div>
                 </div>
               ))}
             </div>
           ) : menusError ? (
             /* Error State */
-            <div className="p-8 text-center rounded-2xl bg-error-container/20 border border-error-container text-on-surface">
+            <div className="p-8 text-center rounded-card bg-white border border-error/30 shadow-card">
               <AlertCircle className="w-10 h-10 text-error mx-auto mb-2" />
               <p className="text-sm font-bold text-error">{menusError}</p>
-              <p className="text-xs text-on-surface-variant mt-1">
+              <p className="text-xs text-luxury-gray-dark mt-1">
                 Gagal memuat hidangan langsung dari database Supabase.
               </p>
               <button
                 onClick={fetchMenus}
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary/90 transition-colors"
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-btn bg-luxury-black text-white text-xs font-semibold hover:bg-primary-hover transition-colors"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Coba Muat Ulang</span>
@@ -351,30 +325,30 @@ const HomePage = () => {
             </div>
           ) : popularMenus.length === 0 ? (
             /* Empty State */
-            <div className="p-8 text-center rounded-2xl bg-surface-container-lowest border border-surface-container">
-              <ShoppingBag className="w-10 h-10 text-on-surface-variant mx-auto mb-2 opacity-60" />
-              <p className="text-sm font-semibold text-on-surface">Belum ada menu yang ditampilkan</p>
-              <p className="text-xs text-on-surface-variant mt-1">
-                Data hidangan akan tampil setelah pengelola kantin menambahkan menu baru di Supabase.
+            <div className="p-10 text-center rounded-card bg-white border border-outline-variant shadow-card">
+              <ShoppingBag className="w-10 h-10 text-luxury-gray mx-auto mb-2" />
+              <p className="text-sm font-semibold text-luxury-black">Belum ada menu pada kategori ini</p>
+              <p className="text-xs text-luxury-gray-dark mt-1">
+                Silakan pilih kategori lain atau buka katalog menu lengkap kami.
               </p>
               <Link
                 to="/menu"
-                className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold"
+                className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-btn bg-luxury-gold text-luxury-black text-xs font-bold"
               >
-                <span>Buka Halaman Menu</span>
+                <span>Buka Katalog Menu</span>
               </Link>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {popularMenus.map((item) => {
-                const categoryName = item.category || item.categories?.nama_kategori || "Menu Kantin";
+                const categoryName = item.category || item.categories?.nama_kategori || "Menu Restoran";
                 const imgUrl = getMenuImageUrl(item.foto) || item.image || "/assets/images/img_04.png";
                 const isOutOfStock = (item.stok !== undefined && item.stok <= 0) || item.tersedia === false;
 
                 return (
                   <div
                     key={item.id || item.id_menu}
-                    className="flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden shadow-sm border border-surface-container hover:shadow-md transition-all duration-300 transform hover:-translate-y-1 group"
+                    className="flex flex-col rounded-card bg-white overflow-hidden shadow-card border border-outline-variant hover:border-luxury-gold/60 transition-all duration-200 group"
                   >
                     <div className="relative w-full aspect-[4/3] overflow-hidden bg-surface-container">
                       <Link to={`/menu/${item.id || item.id_menu}`}>
@@ -384,12 +358,12 @@ const HomePage = () => {
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                       </Link>
-                      <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-secondary-container text-on-secondary-container text-[11px] font-bold shadow-sm">
+                      <div className="absolute top-3 left-3 px-2.5 py-1 rounded-badge bg-luxury-black/85 backdrop-blur-sm text-luxury-gold text-[10px] font-semibold uppercase tracking-wider">
                         {categoryName}
                       </div>
                       {isOutOfStock && (
-                        <div className="absolute inset-0 bg-inverse-surface/60 backdrop-blur-[2px] flex items-center justify-center">
-                          <span className="px-3 py-1 rounded-full bg-error text-on-error text-xs font-extrabold uppercase tracking-wider">
+                        <div className="absolute inset-0 bg-luxury-black/65 backdrop-blur-[1px] flex items-center justify-center">
+                          <span className="px-3 py-1 rounded-badge bg-error text-white text-xs font-bold uppercase tracking-wider">
                             Habis
                           </span>
                         </div>
@@ -398,21 +372,20 @@ const HomePage = () => {
 
                     <div className="p-4 flex flex-col flex-1 justify-between gap-3">
                       <div>
-                        <span className="text-[11px] font-medium text-on-surface-variant">{categoryName}</span>
                         <Link to={`/menu/${item.id || item.id_menu}`}>
-                          <h3 className="text-sm font-bold text-on-surface line-clamp-1 mt-0.5 hover:text-primary transition-colors">
+                          <h3 className="text-sm font-bold text-luxury-black line-clamp-1 hover:text-luxury-gold transition-colors">
                             {item.nama_menu || item.name}
                           </h3>
                         </Link>
-                        <p className="text-xs text-on-surface-variant line-clamp-2 mt-1 leading-relaxed">
+                        <p className="text-xs text-luxury-gray-dark line-clamp-2 mt-1 leading-relaxed">
                           {item.deskripsi || item.description}
                         </p>
                       </div>
 
-                      <div className="flex items-center justify-between pt-2 border-t border-surface-container">
+                      <div className="flex items-center justify-between pt-3 border-t border-outline-variant/60">
                         <div className="flex flex-col">
-                          <span className="text-[10px] text-on-surface-variant">Harga</span>
-                          <span className="text-base font-bold text-secondary">
+                          <span className="text-[10px] text-luxury-gray uppercase tracking-wider">Harga</span>
+                          <span className="text-base font-bold text-luxury-gold">
                             Rp {Number(item.harga || item.price || 0).toLocaleString('id-ID')}
                           </span>
                         </div>
@@ -420,14 +393,14 @@ const HomePage = () => {
                         <button
                           onClick={() => addToCart(item, 1)}
                           disabled={isOutOfStock}
-                          className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors shadow-sm active:scale-95 ${
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-btn transition-colors active:scale-95 ${
                             isOutOfStock
-                              ? 'bg-surface-container text-on-surface-variant cursor-not-allowed opacity-60'
-                              : 'bg-primary-container text-on-primary hover:bg-primary'
+                              ? 'bg-surface-container text-luxury-gray cursor-not-allowed'
+                              : 'bg-luxury-gold text-luxury-black hover:bg-luxury-gold-hover'
                           }`}
                         >
                           <Plus className="w-3.5 h-3.5" />
-                          <span>{isOutOfStock ? 'Habis' : 'Pesan'}</span>
+                          <span>{isOutOfStock ? 'Habis' : 'Tambah'}</span>
                         </button>
                       </div>
                     </div>
@@ -439,35 +412,33 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Section 2: Menu Terjangkau */}
-      {!menusLoading && budgetMenus.length > 0 && (
-        <section className="py-12 bg-surface-container-low">
+      {/* Section 2: Rekomendasi Menu */}
+      {!menusLoading && recommendedMenus.length > 0 && (
+        <section className="py-14 bg-white border-t border-outline-variant">
           <div className="max-w-[1200px] mx-auto px-4 md:px-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-8">
               <div>
-                <div className="flex items-center gap-1.5 text-secondary text-xs font-bold uppercase tracking-wider">
-                  <Tag className="w-4 h-4 text-secondary" />
-                  <span>Harga Bersahabat Mahasiswa</span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-bold text-primary tracking-tight mt-1">
-                  Pilihan Menu Terjangkau
+                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-luxury-gold">
+                  Pilihan Chef
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-bold text-luxury-black tracking-tight mt-1">
+                  Rekomendasi Hidangan
                 </h2>
               </div>
-              <p className="text-xs sm:text-sm text-on-surface-variant">
-                Menu kenyang harga bersahabat di bawah Rp 12.000
+              <p className="text-xs sm:text-sm text-luxury-gray-dark">
+                Sajian tersedia hari ini yang siap disiapkan untuk Anda
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {budgetMenus.map((item) => {
-                const categoryName = item.category || item.categories?.nama_kategori || "Menu Kantin";
+              {recommendedMenus.map((item) => {
+                const categoryName = item.category || item.categories?.nama_kategori || "Menu Restoran";
                 const imgUrl = getMenuImageUrl(item.foto) || item.image || "/assets/images/img_04.png";
-                const isOutOfStock = (item.stok !== undefined && item.stok <= 0) || item.tersedia === false;
 
                 return (
                   <div
                     key={item.id || item.id_menu}
-                    className="flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden shadow-sm border border-surface-container hover:shadow-md transition-all duration-300 transform hover:-translate-y-1 group"
+                    className="flex flex-col rounded-card bg-luxury-gray-light overflow-hidden shadow-card border border-outline-variant hover:border-luxury-gold/60 transition-all duration-200 group"
                   >
                     <div className="relative w-full aspect-[4/3] overflow-hidden bg-surface-container">
                       <Link to={`/menu/${item.id || item.id_menu}`}>
@@ -477,50 +448,37 @@ const HomePage = () => {
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                       </Link>
-                      <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-secondary-container text-on-secondary-container text-[11px] font-bold shadow-sm">
+                      <div className="absolute top-3 left-3 px-2.5 py-1 rounded-badge bg-luxury-black/85 text-luxury-gold text-[10px] font-semibold uppercase tracking-wider">
                         {categoryName}
                       </div>
-                      {isOutOfStock && (
-                        <div className="absolute inset-0 bg-inverse-surface/60 backdrop-blur-[2px] flex items-center justify-center">
-                          <span className="px-3 py-1 rounded-full bg-error text-on-error text-xs font-extrabold uppercase tracking-wider">
-                            Habis
-                          </span>
-                        </div>
-                      )}
                     </div>
 
-                    <div className="p-4 flex flex-col flex-1 justify-between gap-3">
+                    <div className="p-4 flex flex-col flex-1 justify-between gap-3 bg-white">
                       <div>
-                        <span className="text-[11px] font-medium text-on-surface-variant">{categoryName}</span>
                         <Link to={`/menu/${item.id || item.id_menu}`}>
-                          <h3 className="text-sm font-bold text-on-surface line-clamp-1 mt-0.5 hover:text-primary transition-colors">
+                          <h3 className="text-sm font-bold text-luxury-black line-clamp-1 hover:text-luxury-gold transition-colors">
                             {item.nama_menu || item.name}
                           </h3>
                         </Link>
-                        <p className="text-xs text-on-surface-variant line-clamp-2 mt-1 leading-relaxed">
+                        <p className="text-xs text-luxury-gray-dark line-clamp-2 mt-1 leading-relaxed">
                           {item.deskripsi || item.description}
                         </p>
                       </div>
 
-                      <div className="flex items-center justify-between pt-2 border-t border-surface-container">
+                      <div className="flex items-center justify-between pt-3 border-t border-outline-variant/60">
                         <div className="flex flex-col">
-                          <span className="text-[10px] text-on-surface-variant">Harga</span>
-                          <span className="text-base font-bold text-secondary">
+                          <span className="text-[10px] text-luxury-gray uppercase tracking-wider">Harga</span>
+                          <span className="text-base font-bold text-luxury-gold">
                             Rp {Number(item.harga || item.price || 0).toLocaleString('id-ID')}
                           </span>
                         </div>
 
                         <button
                           onClick={() => addToCart(item, 1)}
-                          disabled={isOutOfStock}
-                          className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors shadow-sm active:scale-95 ${
-                            isOutOfStock
-                              ? 'bg-surface-container text-on-surface-variant cursor-not-allowed opacity-60'
-                              : 'bg-primary-container text-on-primary hover:bg-primary'
-                          }`}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-btn bg-luxury-black text-white hover:bg-luxury-gold hover:text-luxury-black transition-colors active:scale-95"
                         >
                           <Plus className="w-3.5 h-3.5" />
-                          <span>{isOutOfStock ? 'Habis' : 'Pesan'}</span>
+                          <span>Tambah</span>
                         </button>
                       </div>
                     </div>

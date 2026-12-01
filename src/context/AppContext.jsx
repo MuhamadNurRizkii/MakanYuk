@@ -12,6 +12,7 @@ import { getMenus, getMenuImageUrl } from '../services/menuService';
 import { getCategories } from '../services/categoryService';
 import { subscribeToSellerOrders } from '../services/orderRealtimeService';
 import { updateOrderStatus as serviceUpdateOrderStatus, formatOrderStatus } from '../services/orderService';
+import { BRAND_CONFIG } from '../config/brand';
 
 const AppContext = createContext();
 
@@ -54,13 +55,13 @@ export const AppProvider = ({ children }) => {
   // Orders state: NEVER initialize from localStorage — always from Supabase per session
   const [orders, setOrders] = useState([]);
 
-  // Seller profile: static KantinKita info (single-vendor)
+  // Seller profile: centralized restaurant identity config (single-vendor)
   const SELLER_INFO = {
-    storeName: "KantinKita",
-    location: "Kantin Gedung C, Lantai 1",
-    openHours: "08.00 - 16.30 WIB",
+    storeName: BRAND_CONFIG.name,
+    location: BRAND_CONFIG.location,
+    openHours: BRAND_CONFIG.openHours,
     isOpen: true,
-    avatar: "/assets/images/img_02.png"
+    avatar: BRAND_CONFIG.avatar
   };
   const [sellerProfile, setSellerProfile] = useState(SELLER_INFO);
 
@@ -100,7 +101,7 @@ export const AppProvider = ({ children }) => {
       const data = await getMenus();
       const mapped = (data || []).map(m => {
         const cat = Array.isArray(m.categories) ? m.categories[0] : m.categories;
-        const catName = cat?.nama_kategori || m.category || "Menu Kantin";
+        const catName = cat?.nama_kategori || m.category || "Menu Restoran";
         const imgUrl = getMenuImageUrl(m.foto) || "/assets/images/img_04.png";
         return {
           ...m,
@@ -235,7 +236,7 @@ export const AppProvider = ({ children }) => {
             paymentStatus: o.status_pembayaran || "belum_bayar",
             paymentMethod: o.metode_pembayaran === 'qris' ? 'QRIS' : o.metode_pembayaran === 'tunai' ? 'Tunai di Kasir' : (o.metode_pembayaran || 'Tunai di Kasir'),
             metode_pembayaran: o.metode_pembayaran,
-            counter: "Loket Kantin Utama • Lt. 1",
+            counter: BRAND_CONFIG.pickupPoint,
             notes: o.catatan || "",
             total: Number(o.total_bayar || 0),
             total_bayar: Number(o.total_bayar || 0),
@@ -1005,9 +1006,9 @@ export const AppProvider = ({ children }) => {
     }}>
       {children}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-xl bg-surface-container-lowest border border-outline-variant/30 text-on-surface animate-bounce">
-          <span className={`w-2.5 h-2.5 rounded-full ${toast.type === 'error' ? 'bg-error' : toast.type === 'info' ? 'bg-secondary' : 'bg-primary'}`}></span>
-          <span className="font-label-lg text-body-md font-medium">{toast.message}</span>
+        <div className="fixed bottom-6 right-6 z-[9999] flex items-center gap-3 px-4 py-3 rounded-[8px] shadow-elevated bg-luxury-black border border-luxury-gold/40 text-white">
+          <span className={`w-2 h-2 rounded-full shrink-0 ${toast.type === 'error' ? 'bg-error' : toast.type === 'info' ? 'bg-luxury-gold' : 'bg-luxury-gold'}`}></span>
+          <span className="text-body-md font-medium">{toast.message}</span>
         </div>
       )}
     </AppContext.Provider>

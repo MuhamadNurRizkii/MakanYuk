@@ -165,20 +165,20 @@ const MenuManagementPage = () => {
       {/* Header with Title and Add Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-secondary">
-            Katalog Toko
+          <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-luxury-gold">
+            Katalog Restoran
           </span>
-          <h1 className="text-2xl font-bold text-primary font-headline-md mt-0.5">
-            Kelola Menu Kantin
+          <h1 className="text-2xl font-bold text-luxury-black tracking-tight mt-0.5">
+            Kelola Menu Restoran
           </h1>
-          <p className="text-xs text-on-surface-variant">
-            Atur daftar hidangan, harga, ketersediaan porsi, dan stok makanan.
+          <p className="text-xs text-luxury-gray-dark">
+            Atur daftar hidangan, harga, ketersediaan porsi, dan stok menu.
           </p>
         </div>
 
         <Link
           to="/seller/menu/add"
-          className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-primary-container text-on-primary font-bold text-xs shadow-md hover:bg-primary transition-all shrink-0"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-btn bg-luxury-gold text-luxury-black font-bold text-xs hover:bg-luxury-gold-hover transition-all shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Tambah Menu Baru</span>
@@ -336,16 +336,16 @@ const MenuManagementPage = () => {
                           type="button"
                           disabled={isToggling}
                           onClick={() => handleToggleAvailability(item)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition-colors disabled:opacity-50 ${
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-badge text-[11px] font-bold transition-colors disabled:opacity-50 ${
                             isAvailable
-                              ? 'bg-primary-fixed text-on-primary-fixed hover:bg-primary-fixed/80'
-                              : 'bg-error-container text-error hover:bg-error-container/80'
+                              ? 'bg-success-container text-on-success-container hover:opacity-90'
+                              : 'bg-error-container text-error hover:opacity-90'
                           }`}
                         >
                           {isToggling ? (
                             <Loader2 className="w-3 h-3 animate-spin" />
                           ) : (
-                            <span className={`w-2 h-2 rounded-full ${isAvailable ? 'bg-primary' : 'bg-error'}`}></span>
+                            <span className={`w-1.5 h-1.5 rounded-full ${isAvailable ? 'bg-success' : 'bg-error'}`}></span>
                           )}
                           <span>{isAvailable ? 'Tersedia' : 'Habis'}</span>
                         </button>
@@ -386,12 +386,12 @@ const MenuManagementPage = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-inverse-surface/40 backdrop-blur-sm" onClick={() => !isDeleting && setDeleteConfirmId(null)}></div>
           <div className="relative w-full max-w-sm rounded-3xl bg-surface-container-lowest p-6 shadow-xl border border-surface-container flex flex-col items-center text-center gap-3 z-10 animate-scaleUp">
-            <div className="w-12 h-12 rounded-full bg-error-container text-error flex items-center justify-center mb-1">
+            <div className="w-12 h-12 rounded-btn bg-error-container text-error flex items-center justify-center mb-1">
               <AlertTriangle className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-on-surface">Hapus Menu Ini?</h3>
-            <p className="text-xs text-on-surface-variant">
-              Menu yang dihapus tidak akan lagi muncul di katalog pemesanan mahasiswa.
+            <h3 className="text-base font-bold text-luxury-black">Hapus Menu Ini?</h3>
+            <p className="text-xs text-luxury-gray-dark">
+              Menu yang dihapus tidak akan lagi muncul di katalog pemesanan pelanggan.
             </p>
             <div className="flex items-center gap-3 w-full mt-2">
               <button

@@ -11,6 +11,7 @@ import {
   formatPaymentStatus
 } from '../../services/orderService';
 import { getMenuImageUrl } from '../../services/menuService';
+import { BRAND_CONFIG } from '../../config/brand';
 import { 
   ArrowLeft, 
   CheckCircle2, 
@@ -119,7 +120,7 @@ const OrderDetailPage = () => {
       num: 3, 
       statusKey: ORDER_STATUS.SIAP_DIAMBIL,
       label: "Siap Diambil", 
-      desc: "Menunggu di counter kantin" 
+      desc: "Menunggu di meja pengambilan" 
     },
     { 
       num: 4, 
@@ -177,7 +178,7 @@ const OrderDetailPage = () => {
     window.print();
   };
 
-  const customerName = order.users?.nama || order.customerName || "Pelanggan Kantin";
+  const customerName = order.users?.nama || order.customerName || "Pelanggan Restoran";
   const customerPhone = order.users?.no_hp || order.customerPhone || "";
   const pickupTimeDisplay = order.pickupTime || (order.waktu_pengambilan ? new Date(order.waktu_pengambilan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : "Segera");
   const orderTimeDisplay = order.orderTime || (order.tanggal_pesan ? new Date(order.tanggal_pesan).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + new Date(order.tanggal_pesan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : "");
@@ -188,7 +189,7 @@ const OrderDetailPage = () => {
 
   const items = (order.order_details || order.items || []).map(d => ({
     id: d.id_menu || d.id,
-    name: d.nama_menu_snapshot || d.name || d.nama_menu || "Menu Kantin",
+    name: d.nama_menu_snapshot || d.name || d.nama_menu || "Menu Restoran",
     price: Number(d.harga_satuan || d.price || d.harga || 0),
     quantity: Number(d.jumlah || d.quantity || 1),
     subtotal: Number(d.subtotal || (d.harga_satuan || d.price || 0) * (d.jumlah || d.quantity || 1)),
@@ -212,17 +213,17 @@ const OrderDetailPage = () => {
               <h1 className="text-2xl font-bold text-primary font-headline-md">
                 Tiket Pesanan {displayCode}
               </h1>
-              <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                currentStatus === ORDER_STATUS.SIAP_DIAMBIL ? 'bg-secondary-fixed text-on-secondary-fixed animate-pulse' :
-                currentStatus === ORDER_STATUS.DIPROSES ? 'bg-primary-fixed text-on-primary-fixed' :
-                currentStatus === ORDER_STATUS.MENUNGGU ? 'bg-amber-100 text-amber-800' :
-                'bg-surface-container text-on-surface-variant'
+              <span className={`px-2.5 py-0.5 rounded-badge text-xs font-bold ${
+                currentStatus === ORDER_STATUS.SIAP_DIAMBIL ? 'bg-luxury-gold text-luxury-black' :
+                currentStatus === ORDER_STATUS.DIPROSES ? 'bg-luxury-black text-luxury-gold' :
+                currentStatus === ORDER_STATUS.MENUNGGU ? 'bg-warning-container text-on-warning-container' :
+                'bg-success-container text-on-success-container'
               }`}>
                 {formatOrderStatus(currentStatus)}
               </span>
             </div>
             <p className="text-xs text-on-surface-variant mt-0.5">
-              Dipesan pada {orderTimeDisplay} • {order.counter || "Loket Kantin Utama • Lt. 1"}
+              Dipesan pada {orderTimeDisplay} • {order.counter || BRAND_CONFIG.pickupPoint}
             </p>
           </div>
         </div>
@@ -360,8 +361,8 @@ const OrderDetailPage = () => {
               <span className="font-bold text-secondary text-sm">{pickupTimeDisplay}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-on-surface-variant">Loket Counter:</span>
-              <span className="font-semibold text-on-surface">{order.counter || "Loket Kantin Utama • Lt. 1"}</span>
+              <span className="text-on-surface-variant">Lokasi Pengambilan:</span>
+              <span className="font-semibold text-on-surface">{order.counter || BRAND_CONFIG.pickupPoint}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-on-surface-variant">Metode Pembayaran:</span>

@@ -26,10 +26,6 @@ const SellerDashboardPage = () => {
     const s = String(o.status || o.status_pesanan || '').toLowerCase();
     return s === 'siap_diambil' || s === 'siap diambil';
   });
-  const cookingOrders = orders.filter(o => {
-    const s = String(o.status || o.status_pesanan || '').toLowerCase();
-    return s === 'diproses' || s === 'sedang dimasak';
-  });
 
   const paidOrders = orders.filter(o => {
     const p = String(o.status_pembayaran || o.paymentStatus || '').toLowerCase();
@@ -37,37 +33,36 @@ const SellerDashboardPage = () => {
   });
   const totalRevenue = paidOrders.reduce((sum, o) => sum + (Number(o.total || o.total_bayar || 0)), 0);
 
-  // Top menus from current list
   const topMenus = menus.slice(0, 4);
 
   return (
     <div className="flex flex-col gap-8 pb-16">
-      {/* Welcome Banner */}
-      <div className="p-6 md:p-8 rounded-3xl bg-gradient-to-r from-primary-container via-primary to-primary text-on-primary shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-6">
+      {/* Dark Luxury Welcome Banner */}
+      <div className="p-6 md:p-8 rounded-card bg-luxury-black text-white border border-white/10 shadow-elevated flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex flex-col gap-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-lowest/15 backdrop-blur-md w-fit text-xs font-semibold">
-            <span className="w-2 h-2 rounded-full bg-secondary-container animate-pulse"></span>
-            <span>{sellerProfile.isOpen ? 'Toko Buka • Menerima Pesanan Pre-Order' : 'Toko Tutup Sementara'}</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-badge bg-white/10 border border-luxury-gold/30 w-fit text-xs font-semibold text-luxury-gold">
+            <span className="w-2 h-2 rounded-full bg-luxury-gold animate-pulse"></span>
+            <span>{sellerProfile.isOpen ? 'Restoran Buka • Menerima Pre-Order' : 'Restoran Tutup Sementara'}</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-bold font-headline-md tracking-tight">
-            Selamat Datang di {sellerProfile.storeName}!
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mt-1">
+            Selamat Datang, Pengelola {sellerProfile.storeName}
           </h1>
-          <p className="text-sm text-on-primary-container max-w-xl">
-            Semua pesanan pre-order masuk dari mahasiswa akan muncul secara langsung di dashboard ini.
+          <p className="text-sm text-luxury-gray max-w-xl">
+            Pantau pesanan masuk pelanggan, kelola ketersediaan hidangan, dan perbarui status dapur secara real-time.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
           <Link
             to="/seller/orders"
-            className="px-4 py-2.5 rounded-xl bg-surface-container-lowest text-primary font-bold text-xs shadow-sm hover:bg-surface-container transition-colors flex items-center gap-1.5"
+            className="px-4 py-2.5 rounded-btn bg-white/10 border border-white/20 text-white font-semibold text-xs hover:border-luxury-gold hover:text-luxury-gold transition-colors flex items-center gap-1.5"
           >
             <ShoppingBag className="w-4 h-4" />
             <span>Lihat Semua Pesanan</span>
           </Link>
           <Link
             to="/seller/menu/add"
-            className="px-4 py-2.5 rounded-xl bg-secondary-container text-on-secondary-container font-bold text-xs shadow-sm hover:bg-secondary hover:text-on-secondary transition-colors flex items-center gap-1.5"
+            className="px-4 py-2.5 rounded-btn bg-luxury-gold text-luxury-black font-bold text-xs hover:bg-luxury-gold-hover transition-colors flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
             <span>Tambah Menu</span>
@@ -78,88 +73,88 @@ const SellerDashboardPage = () => {
       {/* 4 Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {/* Card 1 */}
-        <div className="p-5 rounded-2xl bg-surface-container-lowest border border-surface-container shadow-sm flex flex-col justify-between gap-3">
+        <div className="p-5 rounded-card bg-white border border-outline-variant shadow-card flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-on-surface-variant">Total Pesanan</span>
-            <div className="w-8 h-8 rounded-lg bg-primary-fixed/30 text-primary flex items-center justify-center">
+            <span className="text-xs font-semibold text-luxury-gray-dark uppercase tracking-wider">Total Pesanan</span>
+            <div className="w-8 h-8 rounded-btn bg-luxury-black text-luxury-gold flex items-center justify-center">
               <ShoppingBag className="w-4 h-4" />
             </div>
           </div>
           <div>
-            <span className="text-2xl font-bold text-on-surface">{orders.length} Pesanan</span>
-            <span className="text-[11px] text-on-surface-variant block mt-1">
+            <span className="text-2xl font-bold text-luxury-black">{orders.length} Pesanan</span>
+            <span className="text-[11px] text-luxury-gray-dark block mt-1">
               {activeOrders.length} aktif diproses
             </span>
           </div>
         </div>
 
         {/* Card 2 */}
-        <div className="p-5 rounded-2xl bg-surface-container-lowest border border-surface-container shadow-sm flex flex-col justify-between gap-3">
+        <div className="p-5 rounded-card bg-white border border-outline-variant shadow-card flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-on-surface-variant">Total Pendapatan</span>
-            <div className="w-8 h-8 rounded-lg bg-secondary-fixed/40 text-secondary flex items-center justify-center">
+            <span className="text-xs font-semibold text-luxury-gray-dark uppercase tracking-wider">Total Pendapatan</span>
+            <div className="w-8 h-8 rounded-btn bg-luxury-gold text-luxury-black flex items-center justify-center">
               <DollarSign className="w-4 h-4" />
             </div>
           </div>
           <div>
-            <span className="text-2xl font-bold text-secondary">
+            <span className="text-2xl font-bold text-luxury-gold">
               Rp {totalRevenue.toLocaleString('id-ID')}
             </span>
-            <span className="text-[11px] text-on-surface-variant block mt-1">
+            <span className="text-[11px] text-luxury-gray-dark block mt-1">
               Dari {paidOrders.length} pesanan lunas
             </span>
           </div>
         </div>
 
         {/* Card 3 */}
-        <div className="p-5 rounded-2xl bg-surface-container-lowest border border-surface-container shadow-sm flex flex-col justify-between gap-3">
+        <div className="p-5 rounded-card bg-white border border-outline-variant shadow-card flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-on-surface-variant">Siap Diambil</span>
-            <div className="w-8 h-8 rounded-lg bg-tertiary-fixed/40 text-tertiary flex items-center justify-center">
+            <span className="text-xs font-semibold text-luxury-gray-dark uppercase tracking-wider">Siap Diambil</span>
+            <div className="w-8 h-8 rounded-btn bg-luxury-gray-light border border-outline-variant text-luxury-black flex items-center justify-center">
               <Clock className="w-4 h-4" />
             </div>
           </div>
           <div>
-            <span className="text-2xl font-bold text-on-surface">{readyOrders.length} Pesanan</span>
-            <span className="text-[11px] text-primary font-semibold block mt-1">
-              Menunggu di counter pickup
+            <span className="text-2xl font-bold text-luxury-black">{readyOrders.length} Pesanan</span>
+            <span className="text-[11px] text-luxury-gray-dark font-medium block mt-1">
+              Menunggu di meja pengambilan
             </span>
           </div>
         </div>
 
         {/* Card 4 */}
-        <div className="p-5 rounded-2xl bg-surface-container-lowest border border-surface-container shadow-sm flex flex-col justify-between gap-3">
+        <div className="p-5 rounded-card bg-white border border-outline-variant shadow-card flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-on-surface-variant">Total Menu Aktif</span>
-            <div className="w-8 h-8 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center">
+            <span className="text-xs font-semibold text-luxury-gray-dark uppercase tracking-wider">Total Menu</span>
+            <div className="w-8 h-8 rounded-btn bg-luxury-gray-light border border-outline-variant text-luxury-black flex items-center justify-center">
               <Utensils className="w-4 h-4" />
             </div>
           </div>
           <div>
-            <span className="text-2xl font-bold text-on-surface">{menus.length} Item</span>
-            <span className="text-[11px] text-on-surface-variant block mt-1">
+            <span className="text-2xl font-bold text-luxury-black">{menus.length} Item</span>
+            <span className="text-[11px] text-luxury-gray-dark block mt-1">
               {menus.filter(m => (m.tersedia ?? m.available ?? true)).length} Tersedia • {menus.filter(m => !(m.tersedia ?? m.available ?? true)).length} Habis
             </span>
           </div>
         </div>
       </div>
 
-      {/* Main Grid: Live Orders + Top Selling Menus */}
+      {/* Main Grid: Live Orders + Active Menus */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Recent Orders (8 cols) */}
         <div className="lg:col-span-8 flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-bold text-on-surface font-headline-sm">
+              <h2 className="text-lg font-bold text-luxury-black">
                 Pesanan Masuk Terbaru
               </h2>
-              <p className="text-xs text-on-surface-variant">
-                Klik tombol aksi untuk memperbarui status pesanan dapur secara real-time
+              <p className="text-xs text-luxury-gray-dark">
+                Perbarui status pesanan dapur secara real-time
               </p>
             </div>
             <Link
               to="/seller/orders"
-              className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
+              className="text-xs font-semibold text-luxury-black hover:text-luxury-gold flex items-center gap-1 transition-colors"
             >
               Semua Pesanan <ChevronRight className="w-3.5 h-3.5" />
             </Link>
@@ -167,11 +162,11 @@ const SellerDashboardPage = () => {
 
           <div className="flex flex-col gap-3">
             {orders.length === 0 ? (
-              <div className="p-8 text-center rounded-2xl bg-surface-container-lowest border border-surface-container">
-                <ShoppingBag className="w-8 h-8 text-on-surface-variant mx-auto mb-2 opacity-50" />
-                <p className="text-sm font-semibold text-on-surface">Belum ada pesanan masuk</p>
-                <p className="text-xs text-on-surface-variant mt-1">
-                  Pesanan pre-order yang dibuat oleh mahasiswa akan muncul di sini secara otomatis.
+              <div className="p-10 text-center rounded-card bg-white border border-outline-variant shadow-card">
+                <ShoppingBag className="w-8 h-8 text-luxury-gray mx-auto mb-2" />
+                <p className="text-sm font-semibold text-luxury-black">Belum ada pesanan masuk</p>
+                <p className="text-xs text-luxury-gray-dark mt-1">
+                  Pesanan yang dibuat oleh pelanggan akan muncul di sini secara otomatis.
                 </p>
               </div>
             ) : (
@@ -185,33 +180,33 @@ const SellerDashboardPage = () => {
                 return (
                   <div
                     key={order.id || order.kode_order || order.id_order}
-                    className="p-5 rounded-2xl bg-surface-container-lowest border border-surface-container shadow-sm flex flex-col gap-3"
+                    className="p-5 rounded-card bg-white border border-outline-variant shadow-card flex flex-col gap-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
-                        <Link to={`/seller/orders/${targetId}`} className="font-bold text-sm text-primary hover:underline">
+                        <Link to={`/seller/orders/${targetId}`} className="font-bold text-sm text-luxury-black hover:text-luxury-gold transition-colors">
                           #{order.kode_order || order.id_order || order.id}
                         </Link>
-                        <span className="text-xs font-semibold text-on-surface">
+                        <span className="text-xs font-semibold text-luxury-black">
                           • {order.customerName || order.users?.nama || "Pelanggan"}
                         </span>
                         {(order.customerPhone || order.users?.no_hp) && (
-                          <span className="text-[11px] text-on-surface-variant">
+                          <span className="text-[11px] text-luxury-gray-dark">
                             ({order.customerPhone || order.users?.no_hp})
                           </span>
                         )}
                       </div>
 
-                      {/* Status Pill */}
+                      {/* Status Badge */}
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        className={`px-2.5 py-0.5 rounded-badge text-[11px] font-bold ${
                           isReady
-                            ? 'bg-secondary-fixed text-on-secondary-fixed'
+                            ? 'bg-luxury-gold text-luxury-black'
                             : isCooking
-                            ? 'bg-primary-fixed text-on-primary-fixed'
+                            ? 'bg-luxury-black text-luxury-gold'
                             : isPending
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-surface-container text-on-surface-variant'
+                            ? 'bg-warning-container text-on-warning-container'
+                            : 'bg-success-container text-on-success-container'
                         }`}
                       >
                         {formatOrderStatus(order.status_pesanan || order.status)}
@@ -219,17 +214,19 @@ const SellerDashboardPage = () => {
                     </div>
 
                     {/* Items Brief */}
-                    <div className="text-xs text-on-surface-variant flex flex-col gap-1 bg-surface-container-low p-2.5 rounded-xl">
+                    <div className="text-xs text-luxury-gray-dark flex flex-col gap-1 bg-luxury-gray-light border border-outline-variant/60 p-3 rounded-btn">
                       {(order.items || order.order_details || []).map((it, idx) => (
                         <div key={idx} className="flex justify-between">
-                          <span className="text-on-surface font-medium">
+                          <span className="text-luxury-black font-medium">
                             {it.quantity || it.jumlah}x {it.name || it.nama_menu || it.nama_menu_snapshot}
                           </span>
-                          <span>Rp {(((it.price || it.harga || it.harga_satuan) || 0) * (it.quantity || it.jumlah || 1)).toLocaleString('id-ID')}</span>
+                          <span className="font-semibold text-luxury-black">
+                            Rp {(((it.price || it.harga || it.harga_satuan) || 0) * (it.quantity || it.jumlah || 1)).toLocaleString('id-ID')}
+                          </span>
                         </div>
                       ))}
                       {(order.notes || order.catatan) && (
-                        <p className="text-[11px] text-secondary font-medium pt-1 border-t border-surface-container">
+                        <p className="text-[11px] text-luxury-gray-dark font-medium pt-1.5 mt-1 border-t border-outline-variant">
                           Catatan: "{order.notes || order.catatan}"
                         </p>
                       )}
@@ -237,18 +234,18 @@ const SellerDashboardPage = () => {
 
                     {/* Actions Row */}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <div className="text-xs text-on-surface-variant flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-primary" />
-                        <span>Jam Ambil: <strong className="text-on-surface">{order.pickupTime || order.waktu_pengambilan}</strong></span>
+                      <div className="text-xs text-luxury-gray-dark flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-luxury-gold" />
+                        <span>Waktu Ambil: <strong className="text-luxury-black">{order.pickupTime || order.waktu_pengambilan}</strong></span>
                       </div>
 
                       <div className="flex items-center gap-2">
                         {isPending && (
                           <button
                             onClick={() => updateOrderStatus(targetId, ORDER_STATUS.DIPROSES)}
-                            className="px-3 py-1.5 rounded-xl bg-primary text-on-primary font-bold text-xs hover:bg-primary-container transition-colors flex items-center gap-1 shadow-sm"
+                            className="px-3 py-1.5 rounded-btn bg-luxury-black text-white font-semibold text-xs hover:bg-primary-hover transition-colors flex items-center gap-1.5"
                           >
-                            <Flame className="w-3.5 h-3.5" />
+                            <Flame className="w-3.5 h-3.5 text-luxury-gold" />
                             <span>Mulai Masak</span>
                           </button>
                         )}
@@ -256,7 +253,7 @@ const SellerDashboardPage = () => {
                         {isCooking && (
                           <button
                             onClick={() => updateOrderStatus(targetId, ORDER_STATUS.SIAP_DIAMBIL)}
-                            className="px-3 py-1.5 rounded-xl bg-secondary-container text-on-secondary-container font-bold text-xs hover:bg-secondary hover:text-on-secondary transition-colors"
+                            className="px-3 py-1.5 rounded-btn bg-luxury-gold text-luxury-black font-bold text-xs hover:bg-luxury-gold-hover transition-colors"
                           >
                             Tandai Siap Ambil
                           </button>
@@ -265,7 +262,7 @@ const SellerDashboardPage = () => {
                         {isReady && (
                           <button
                             onClick={() => updateOrderStatus(targetId, ORDER_STATUS.SELESAI)}
-                            className="px-3 py-1.5 rounded-xl bg-primary-container text-on-primary font-bold text-xs hover:bg-primary transition-colors flex items-center gap-1"
+                            className="px-3 py-1.5 rounded-btn bg-luxury-black text-luxury-gold font-bold text-xs hover:bg-primary-hover transition-colors flex items-center gap-1.5"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Pesanan Selesai</span>
@@ -274,7 +271,7 @@ const SellerDashboardPage = () => {
 
                         <Link
                           to={`/seller/orders/${targetId}`}
-                          className="px-3 py-1.5 rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high font-semibold text-xs transition-colors"
+                          className="px-3 py-1.5 rounded-btn bg-luxury-gray-light border border-outline-variant text-luxury-black hover:border-luxury-gold font-semibold text-xs transition-colors"
                         >
                           Detail
                         </Link>
@@ -290,36 +287,36 @@ const SellerDashboardPage = () => {
         {/* Right Column: Top Menus & Store Shortcuts (4 cols) */}
         <div className="lg:col-span-4 flex flex-col gap-6">
           {/* Menus List Card */}
-          <div className="p-5 rounded-3xl bg-surface-container-lowest border border-surface-container shadow-sm flex flex-col gap-4">
-            <div className="flex items-center gap-2">
-              <Flame className="w-4 h-4 text-secondary fill-secondary" />
-              <h3 className="text-sm font-bold text-on-surface">Menu Aktif Kantin</h3>
+          <div className="p-5 rounded-card bg-white border border-outline-variant shadow-card flex flex-col gap-4">
+            <div className="flex items-center gap-2 border-b border-outline-variant/60 pb-3">
+              <Utensils className="w-4 h-4 text-luxury-gold" />
+              <h3 className="text-sm font-bold text-luxury-black">Menu Aktif Restoran</h3>
             </div>
 
             {topMenus.length === 0 ? (
-              <p className="text-xs text-on-surface-variant text-center py-4">Belum ada menu yang didaftarkan.</p>
+              <p className="text-xs text-luxury-gray-dark text-center py-4">Belum ada menu yang didaftarkan.</p>
             ) : (
               <div className="flex flex-col gap-3">
                 {topMenus.map((item, idx) => (
                   <div key={item.id || item.id_menu} className="flex items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-5 text-center font-bold text-on-surface-variant">
+                      <span className="w-5 text-center font-bold text-luxury-gray">
                         #{idx + 1}
                       </span>
                       <img 
                         src={getMenuImageUrl(item.foto) || item.image || "/assets/images/img_04.png"} 
                         alt={item.nama_menu || item.name} 
-                        className="w-10 h-10 rounded-xl object-cover" 
+                        className="w-10 h-10 rounded-btn object-cover border border-outline-variant shrink-0" 
                       />
                       <div className="flex flex-col min-w-0">
-                        <span className="font-bold text-on-surface truncate">{item.nama_menu || item.name}</span>
-                        <span className="text-[10px] text-on-surface-variant">
+                        <span className="font-bold text-luxury-black truncate">{item.nama_menu || item.name}</span>
+                        <span className="text-[11px] font-semibold text-luxury-gold">
                           Rp {Number(item.harga || item.price || 0).toLocaleString('id-ID')}
                         </span>
                       </div>
                     </div>
-                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${
-                      (item.tersedia ?? item.available ?? true) ? 'bg-primary-fixed text-on-primary-fixed' : 'bg-error-container text-error'
+                    <span className={`px-2 py-0.5 rounded-badge text-[10px] font-bold shrink-0 ${
+                      (item.tersedia ?? item.available ?? true) ? 'bg-success-container text-on-success-container' : 'bg-error-container text-error'
                     }`}>
                       {(item.tersedia ?? item.available ?? true) ? 'Tersedia' : 'Habis'}
                     </span>
@@ -330,20 +327,20 @@ const SellerDashboardPage = () => {
 
             <Link
               to="/seller/menu"
-              className="w-full py-2.5 rounded-xl bg-surface-container text-center text-xs font-bold text-primary hover:bg-surface-container-high transition-colors"
+              className="w-full py-2.5 rounded-btn bg-luxury-gray-light border border-outline-variant text-center text-xs font-semibold text-luxury-black hover:border-luxury-gold transition-colors"
             >
               Kelola Semua Menu
             </Link>
           </div>
 
           {/* Quick Tip Box */}
-          <div className="p-5 rounded-3xl bg-surface-container border border-surface-container-high flex flex-col gap-2 text-xs">
-            <div className="flex items-center gap-2 text-primary font-bold">
+          <div className="p-5 rounded-card bg-luxury-black text-white border border-white/10 flex flex-col gap-2 text-xs">
+            <div className="flex items-center gap-2 text-luxury-gold font-bold">
               <Store className="w-4 h-4" />
-              <span>Tips Kantin Efisien</span>
+              <span>Standar Layanan Restoran</span>
             </div>
-            <p className="text-on-surface-variant leading-relaxed">
-              Mulai siapkan makanan 10-15 menit sebelum waktu pickup mahasiswa agar makanan tetap hangat saat diserahkan.
+            <p className="text-luxury-gray leading-relaxed">
+              Mulai siapkan hidangan 10–15 menit sebelum waktu pengambilan pelanggan agar kualitas dan kehangatan sajian tetap terjaga.
             </p>
           </div>
         </div>
