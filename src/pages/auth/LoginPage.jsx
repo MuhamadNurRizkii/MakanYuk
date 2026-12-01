@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/authContext';
 import { useApp } from '../../context/AppContext';
 import { supabase } from '../../lib/supabaseClient';
+import { BRAND_CONFIG } from '../../config/brand';
 import { 
   Mail, 
   Lock, 
@@ -105,25 +106,28 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center p-4 py-12">
-      <div className="w-full max-w-md rounded-3xl bg-surface-container-lowest border border-surface-container p-6 sm:p-8 shadow-xl flex flex-col gap-6">
+    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center p-4 py-12 bg-luxury-gray-light">
+      <div className="w-full max-w-md rounded-card bg-white border border-outline-variant p-6 sm:p-8 shadow-elevated flex flex-col gap-6">
         {/* Header Branding */}
         <div className="flex flex-col items-center text-center gap-2">
-          <Link to="/" className="flex items-center gap-2 mb-2">
-            <img src="/assets/images/img_01.png" alt="KantinKita" className="h-9 w-auto" />
-            <span className="font-headline-sm text-2xl font-bold text-primary">KantinKita</span>
+          <Link to="/" className="flex items-center gap-2.5 mb-2">
+            <img src={BRAND_CONFIG.logo} alt={BRAND_CONFIG.name} className="h-9 w-auto" />
+            <div className="text-left">
+              <span className="text-xl font-bold text-luxury-black block leading-none">{BRAND_CONFIG.name}</span>
+              <span className="text-[10px] uppercase tracking-[0.16em] text-luxury-gold font-semibold">Restaurant</span>
+            </div>
           </Link>
-          <h1 className="text-xl sm:text-2xl font-bold text-on-surface font-headline-md">
-            Selamat Datang Kembali!
+          <h1 className="text-xl sm:text-2xl font-bold text-luxury-black tracking-tight">
+            Selamat Datang Kembali
           </h1>
-          <p className="text-xs text-on-surface-variant max-w-xs">
-            Masuk untuk pre-order makanan favoritmu dan nikmati pickup bebas antre di kantin kampus.
+          <p className="text-xs text-luxury-gray-dark max-w-xs">
+            Masuk untuk memesan hidangan pilihan Anda dan nikmati pengambilan tepat waktu.
           </p>
         </div>
 
         {/* Error Alert Box */}
         {errorMessage && (
-          <div className="p-3.5 rounded-xl bg-error-container text-on-error-container text-xs flex items-center gap-2.5 border border-error/20">
+          <div className="p-3.5 rounded-btn bg-error-container text-on-error-container text-xs flex items-center gap-2.5 border border-error/25">
             <AlertCircle className="w-4 h-4 text-error shrink-0" />
             <span>{errorMessage}</span>
           </div>
@@ -132,36 +136,36 @@ const LoginPage = () => {
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-xs">
           <div className="flex flex-col gap-1.5">
-            <label className="font-semibold text-on-surface">Email Terdaftar</label>
+            <label className="font-semibold text-luxury-black">Email Terdaftar</label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-luxury-gray absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@email.com"
                 required
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full pl-9 pr-3 py-2.5 rounded-input bg-luxury-gray-light border border-outline-variant text-luxury-black text-xs focus:outline-none focus:border-luxury-gold focus:ring-1 focus:ring-luxury-gold"
               />
             </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="font-semibold text-on-surface">Kata Sandi</label>
+            <label className="font-semibold text-luxury-black">Kata Sandi</label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-luxury-gray absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
-                className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full pl-9 pr-10 py-2.5 rounded-input bg-luxury-gray-light border border-outline-variant text-luxury-black text-xs focus:outline-none focus:border-luxury-gold focus:ring-1 focus:ring-luxury-gold"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-luxury-gray hover:text-luxury-black"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -174,16 +178,16 @@ const LoginPage = () => {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 rounded text-primary focus:ring-primary"
+                className="w-4 h-4 rounded-sm accent-luxury-black"
               />
-              <span className="text-on-surface-variant text-[11px]">Ingat saya di perangkat ini</span>
+              <span className="text-luxury-gray-dark text-[11px]">Ingat saya di perangkat ini</span>
             </label>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl bg-primary-container text-on-primary font-bold text-sm shadow-md hover:bg-primary transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full py-3 rounded-btn bg-luxury-gold text-luxury-black font-bold text-sm hover:bg-luxury-gold-hover transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? (
               <>
@@ -200,9 +204,9 @@ const LoginPage = () => {
         </form>
 
         {/* Footer Link */}
-        <div className="text-center text-xs text-on-surface-variant">
-          Belum punya akun KantinKita?{' '}
-          <Link to="/register" className="text-primary font-bold hover:underline">
+        <div className="text-center text-xs text-luxury-gray-dark border-t border-outline-variant/60 pt-4">
+          Belum punya akun {BRAND_CONFIG.name}?{' '}
+          <Link to="/register" className="text-luxury-black font-bold hover:text-luxury-gold transition-colors">
             Daftar Sekarang
           </Link>
         </div>

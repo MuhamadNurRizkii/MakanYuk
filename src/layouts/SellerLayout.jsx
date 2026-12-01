@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/authContext';
+import { BRAND_CONFIG } from '../config/brand';
 import { 
   LayoutDashboard, 
   Utensils, 
@@ -11,10 +12,8 @@ import {
   ArrowLeft, 
   Store, 
   Bell, 
-  Power, 
   Menu as MenuIcon, 
   X,
-  CheckCircle,
   ExternalLink,
   LogOut
 } from 'lucide-react';
@@ -23,27 +22,24 @@ const SellerLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { sellerProfile, orders, showToast } = useApp();
-  const { session, user: authUser, profile, logout: authLogout } = useAuth();
+  const { session, logout: authLogout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  // Local UI state for store open/close toggle (will be replaced by Supabase status later)
   const [isStoreOpen, setIsStoreOpen] = useState(sellerProfile?.isOpen ?? true);
 
   const handleSellerLogout = async () => {
     try {
       await authLogout();
-      showToast("Berhasil keluar dari akun penjual.", "info");
+      showToast("Berhasil keluar dari akun pengelola restoran.", "info");
       navigate('/login');
     } catch (err) {
       console.error("Logout error:", err);
     }
   };
 
-  const sellerDisplayName = profile?.nama || authUser?.user_metadata?.nama || sellerProfile.storeName;
-
   const toggleStoreStatus = () => {
     setIsStoreOpen(prev => {
       const nextStatus = !prev;
-      showToast(nextStatus ? "Toko sekarang BUKA & menerima pesanan!" : "Toko sekarang TUTUP sementara.");
+      showToast(nextStatus ? "Restoran sekarang BUKA & menerima pesanan!" : "Restoran sekarang TUTUP sementara.");
       return nextStatus;
     });
   };
@@ -59,120 +55,111 @@ const SellerLayout = () => {
     return s !== 'selesai' && s !== 'dibatalkan';
   }).length;
 
+  const navLinkClass = (active) =>
+    `flex items-center justify-between px-3.5 py-2.5 rounded-btn text-sm transition-all ${
+      active
+        ? 'bg-luxury-gold text-luxury-black font-semibold'
+        : 'text-white/75 hover:text-white hover:bg-white/5 font-medium'
+    }`;
+
   return (
-    <div className="min-h-screen flex bg-surface-container-low text-on-surface">
-      {/* Sidebar Desktop */}
-      <aside className="hidden lg:flex flex-col w-64 bg-surface-container-lowest border-r border-surface-container shrink-0 sticky top-0 h-screen p-5 justify-between shadow-sm z-30">
+    <div className="min-h-screen flex bg-luxury-gray-light text-luxury-black">
+      {/* Dark Luxury Sidebar Desktop */}
+      <aside className="hidden lg:flex flex-col w-64 bg-luxury-black text-white border-r border-white/10 shrink-0 sticky top-0 h-screen p-5 justify-between z-30">
         <div className="flex flex-col gap-6">
-          {/* Logo & Mitra Badge */}
+          {/* Logo & Role Badge */}
           <div className="flex items-center gap-3">
-            <img src="/assets/images/img_01.png" alt="KantinKita" className="h-8 w-auto object-contain" />
-            <div>
-              <span className="font-headline-sm text-lg font-bold text-primary tracking-tight">KantinKita</span>
-              <div className="inline-block ml-1.5 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed text-[10px] font-bold uppercase tracking-wider">
-                Mitra
-              </div>
+            <img src={BRAND_CONFIG.logo} alt={BRAND_CONFIG.name} className="h-8 w-auto object-contain" />
+            <div className="flex flex-col min-w-0">
+              <span className="text-base font-bold text-white tracking-tight truncate leading-none">
+                {BRAND_CONFIG.name}
+              </span>
+              <span className="text-[10px] uppercase tracking-[0.14em] text-luxury-gold font-semibold mt-1">
+                {BRAND_CONFIG.roleLabels.seller}
+              </span>
             </div>
           </div>
 
-          {/* Seller Store Info Card */}
-          <div className="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary-container text-on-primary flex items-center justify-center font-bold text-base shadow-sm">
-              <Store className="w-5 h-5" />
+          {/* Restaurant Info Card */}
+          <div className="p-3.5 rounded-card bg-white/5 border border-white/10 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-btn bg-luxury-gold text-luxury-black flex items-center justify-center shrink-0">
+              <Store className="w-4 h-4" />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-sm font-bold text-on-surface truncate">{sellerProfile.storeName}</span>
-              <span className="text-xs text-on-surface-variant truncate">{sellerProfile.location}</span>
+              <span className="text-xs font-bold text-white truncate">{sellerProfile.storeName}</span>
+              <span className="text-[11px] text-luxury-gray truncate">{sellerProfile.location}</span>
             </div>
           </div>
 
           {/* Navigation Links */}
-          <nav className="flex flex-col gap-1.5">
-            <Link
-              to="/seller/dashboard"
-              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-lg text-sm transition-all ${
-                isActive('/seller/dashboard')
-                  ? 'bg-primary-container text-on-primary font-semibold shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              <span>Dashboard</span>
+          <nav className="flex flex-col gap-1">
+            <Link to="/seller/dashboard" className={navLinkClass(isActive('/seller/dashboard'))}>
+              <div className="flex items-center gap-3">
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Dashboard</span>
+              </div>
             </Link>
 
             <Link
               to="/seller/menu"
-              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-lg text-sm transition-all ${
-                isActive('/seller/menu') && location.pathname !== '/seller/menu/add'
-                  ? 'bg-primary-container text-on-primary font-semibold shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
-              }`}
+              className={navLinkClass(isActive('/seller/menu') && location.pathname !== '/seller/menu/add')}
             >
-              <Utensils className="w-4 h-4" />
-              <span>Kelola Menu</span>
+              <div className="flex items-center gap-3">
+                <Utensils className="w-4 h-4" />
+                <span>Kelola Menu</span>
+              </div>
             </Link>
 
-            <Link
-              to="/seller/categories"
-              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-lg text-sm transition-all ${
-                isActive('/seller/categories')
-                  ? 'bg-primary-container text-on-primary font-semibold shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
-              }`}
-            >
-              <FolderTree className="w-4 h-4" />
-              <span>Kelola Kategori</span>
+            <Link to="/seller/categories" className={navLinkClass(isActive('/seller/categories'))}>
+              <div className="flex items-center gap-3">
+                <FolderTree className="w-4 h-4" />
+                <span>Kelola Kategori</span>
+              </div>
             </Link>
 
-            <Link
-              to="/seller/orders"
-              className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl font-label-lg text-sm transition-all ${
-                isActive('/seller/orders')
-                  ? 'bg-primary-container text-on-primary font-semibold shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
-              }`}
-            >
+            <Link to="/seller/orders" className={navLinkClass(isActive('/seller/orders'))}>
               <div className="flex items-center gap-3">
                 <ShoppingBag className="w-4 h-4" />
                 <span>Kelola Pesanan</span>
               </div>
               {activeOrdersCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-bold">
+                <span
+                  className={`px-2 py-0.5 rounded-badge text-[11px] font-bold ${
+                    isActive('/seller/orders')
+                      ? 'bg-luxury-black text-luxury-gold'
+                      : 'bg-luxury-gold text-luxury-black'
+                  }`}
+                >
                   {activeOrdersCount}
                 </span>
               )}
             </Link>
 
-            <Link
-              to="/seller/menu/add"
-              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-lg text-sm transition-all ${
-                location.pathname === '/seller/menu/add'
-                  ? 'bg-primary-container text-on-primary font-semibold shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
-              }`}
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>Tambah Menu</span>
+            <Link to="/seller/menu/add" className={navLinkClass(location.pathname === '/seller/menu/add')}>
+              <div className="flex items-center gap-3">
+                <PlusCircle className="w-4 h-4" />
+                <span>Tambah Menu</span>
+              </div>
             </Link>
           </nav>
         </div>
 
         {/* Bottom Store Status & Exit */}
-        <div className="flex flex-col gap-3 pt-4 border-t border-surface-container">
+        <div className="flex flex-col gap-2.5 pt-4 border-t border-white/10">
           {/* Status Toggle */}
-          <div className="flex items-center justify-between p-3 rounded-xl bg-surface-container">
+          <div className="flex items-center justify-between p-3 rounded-btn bg-white/5 border border-white/10">
             <div className="flex items-center gap-2">
-              <span className={`w-2.5 h-2.5 rounded-full ${isStoreOpen ? 'bg-primary animate-pulse' : 'bg-outline'}`}></span>
-              <span className="text-xs font-semibold text-on-surface">
-                {isStoreOpen ? 'Toko Buka' : 'Toko Tutup'}
+              <span className={`w-2 h-2 rounded-full ${isStoreOpen ? 'bg-luxury-gold animate-pulse' : 'bg-luxury-gray'}`}></span>
+              <span className="text-xs font-medium text-white">
+                {isStoreOpen ? 'Restoran Buka' : 'Restoran Tutup'}
               </span>
             </div>
             <button
               onClick={toggleStoreStatus}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
+              className={`px-2.5 py-1 rounded-badge text-[11px] font-semibold transition-colors ${
                 isStoreOpen
-                  ? 'bg-error-container text-error hover:bg-error hover:text-on-error'
-                  : 'bg-primary-container text-on-primary hover:bg-primary'
+                  ? 'bg-error/20 text-red-300 hover:bg-error hover:text-white'
+                  : 'bg-luxury-gold text-luxury-black hover:bg-luxury-gold-hover'
               }`}
             >
               {isStoreOpen ? 'Tutup' : 'Buka'}
@@ -181,16 +168,16 @@ const SellerLayout = () => {
 
           <Link
             to="/"
-            className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-on-surface-variant hover:text-primary transition-colors"
+            className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-white/70 hover:text-luxury-gold transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Ke Halaman Customer</span>
+            <span>Ke Website Pelanggan</span>
           </Link>
 
           {session && (
             <button
               onClick={handleSellerLogout}
-              className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-error hover:bg-error-container/20 rounded-xl transition-colors text-left"
+              className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-red-400 hover:bg-error/20 rounded-btn transition-colors text-left"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Keluar Akun</span>
@@ -202,45 +189,47 @@ const SellerLayout = () => {
       {/* Main Container */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-container-lowest/90 backdrop-blur-md border-b border-surface-container px-4 md:px-8 py-3.5 flex items-center justify-between">
+        <header className="sticky top-0 z-20 bg-white border-b border-outline-variant px-4 md:px-8 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-xl text-on-surface-variant hover:bg-surface-container"
+              className="lg:hidden p-2 rounded-btn text-luxury-black hover:bg-luxury-gray-light border border-outline-variant"
             >
-              <MenuIcon className="w-6 h-6" />
+              <MenuIcon className="w-5 h-5" />
             </button>
             <div className="flex flex-col">
-              <span className="text-xs text-on-surface-variant font-medium">Dashboard Kantin</span>
-              <h1 className="text-lg md:text-xl font-bold text-primary font-headline-sm">
+              <span className="text-[11px] text-luxury-gold font-semibold uppercase tracking-wider">
+                Portal Pengelola Restoran
+              </span>
+              <h1 className="text-lg md:text-xl font-bold text-luxury-black tracking-tight">
                 {location.pathname.includes('/menu/add') ? 'Tambah Menu Baru' :
-                 location.pathname.includes('/menu/') && location.pathname.includes('/edit') ? 'Edit Menu Kantin' :
+                 location.pathname.includes('/menu/') && location.pathname.includes('/edit') ? 'Edit Menu Restoran' :
                  location.pathname.includes('/categories') ? 'Kelola Kategori Menu' :
-                 location.pathname.includes('/menu') ? 'Kelola Menu Makanan' :
+                 location.pathname.includes('/menu') ? 'Kelola Menu Hidangan' :
                  location.pathname.includes('/orders/') ? 'Detail Pesanan' :
                  location.pathname.includes('/orders') ? 'Kelola Pesanan Masuk' :
-                 'Dashboard Penjual'}
+                 'Dashboard Restoran'}
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-3 md:gap-4">
-            {/* Quick status pill */}
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container text-xs font-medium text-on-surface">
-              <span className={`w-2 h-2 rounded-full ${isStoreOpen ? 'bg-primary' : 'bg-outline'}`}></span>
-              <span>{isStoreOpen ? 'Menerima Pesanan' : 'Istirahat / Tutup'}</span>
+            {/* Quick status */}
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-badge bg-luxury-gray-light border border-outline-variant text-xs font-medium text-luxury-black">
+              <span className={`w-2 h-2 rounded-full ${isStoreOpen ? 'bg-luxury-gold' : 'bg-luxury-gray'}`}></span>
+              <span>{isStoreOpen ? 'Menerima Pesanan' : 'Restoran Tutup'}</span>
             </div>
 
             {/* Notification Bell with Realtime Badge */}
             <Link
               to="/seller/orders"
               title="Notifikasi Pesanan Masuk"
-              className="relative p-2 rounded-xl bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface"
+              className="relative p-2 rounded-btn bg-luxury-gray-light border border-outline-variant hover:border-luxury-gold transition-colors text-luxury-black"
             >
-              <Bell className="w-5 h-5 text-on-surface-variant" />
+              <Bell className="w-5 h-5" />
               {activeOrdersCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-secondary text-on-secondary text-[10px] font-bold shadow">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-50"></span>
+                <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 px-1 items-center justify-center rounded-badge bg-luxury-gold text-luxury-black text-[10px] font-bold">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-badge bg-luxury-gold opacity-50"></span>
                   <span className="relative">{activeOrdersCount}</span>
                 </span>
               )}
@@ -249,72 +238,78 @@ const SellerLayout = () => {
             <Link
               to="/"
               target="_blank"
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-outline-variant/40 text-xs font-semibold text-primary hover:bg-primary-container/10 transition-colors"
+              className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-btn border border-outline-variant bg-white text-xs font-semibold text-luxury-black hover:border-luxury-gold transition-colors"
             >
-              <span>Lihat Toko Web</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Lihat Website Restoran</span>
+              <ExternalLink className="w-3.5 h-3.5 text-luxury-gold" />
             </Link>
 
             <img
-              src={sellerProfile.avatar || "/assets/images/img_02.png"}
-              alt="Seller Avatar"
-              className="w-9 h-9 rounded-full object-cover border border-outline-variant/30"
+              src={sellerProfile.avatar || BRAND_CONFIG.avatar}
+              alt="Manager Avatar"
+              className="w-9 h-9 rounded-full object-cover border border-luxury-gold/40"
             />
           </div>
         </header>
 
-        {/* Mobile Sidebar Modal */}
+        {/* Mobile Sidebar Drawer */}
         {mobileMenuOpen && (
           <div className="fixed inset-0 z-50 flex lg:hidden">
-            <div className="fixed inset-0 bg-inverse-surface/40 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)}></div>
-            <div className="relative w-72 max-w-[80vw] bg-surface-container-lowest h-full p-5 flex flex-col justify-between shadow-2xl z-10 animate-slideRight">
+            <div className="fixed inset-0 bg-luxury-black/60 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)}></div>
+            <div className="relative w-72 max-w-[80vw] bg-luxury-black text-white h-full p-5 flex flex-col justify-between shadow-elevated z-10 border-r border-white/10">
               <div className="flex flex-col gap-6">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <img src="/assets/images/img_01.png" alt="KantinKita" className="h-7 w-auto" />
-                    <span className="font-bold text-primary">KantinKita</span>
+                  <div className="flex items-center gap-2.5">
+                    <img src={BRAND_CONFIG.logo} alt={BRAND_CONFIG.name} className="h-7 w-auto" />
+                    <span className="font-bold text-white">{BRAND_CONFIG.name}</span>
                   </div>
-                  <button onClick={() => setMobileMenuOpen(false)} className="p-1 rounded-lg text-on-surface-variant">
-                    <X className="w-6 h-6" />
+                  <button onClick={() => setMobileMenuOpen(false)} className="p-1.5 rounded-btn text-white/70 hover:text-white">
+                    <X className="w-5 h-5" />
                   </button>
                 </div>
 
-                <nav className="flex flex-col gap-1.5">
+                <nav className="flex flex-col gap-1">
                   <Link
                     to="/seller/dashboard"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-surface-container"
+                    className={navLinkClass(isActive('/seller/dashboard'))}
                   >
-                    <LayoutDashboard className="w-4 h-4" />
-                    <span>Dashboard</span>
+                    <div className="flex items-center gap-3">
+                      <LayoutDashboard className="w-4 h-4" />
+                      <span>Dashboard</span>
+                    </div>
                   </Link>
                   <Link
                     to="/seller/menu"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-surface-container"
+                    className={navLinkClass(isActive('/seller/menu') && location.pathname !== '/seller/menu/add')}
                   >
-                    <Utensils className="w-4 h-4" />
-                    <span>Kelola Menu</span>
+                    <div className="flex items-center gap-3">
+                      <Utensils className="w-4 h-4" />
+                      <span>Kelola Menu</span>
+                    </div>
                   </Link>
                   <Link
                     to="/seller/categories"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-surface-container"
+                    className={navLinkClass(isActive('/seller/categories'))}
                   >
-                    <FolderTree className="w-4 h-4" />
-                    <span>Kelola Kategori</span>
+                    <div className="flex items-center gap-3">
+                      <FolderTree className="w-4 h-4" />
+                      <span>Kelola Kategori</span>
+                    </div>
                   </Link>
                   <Link
                     to="/seller/orders"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-surface-container"
+                    className={navLinkClass(isActive('/seller/orders'))}
                   >
                     <div className="flex items-center gap-3">
                       <ShoppingBag className="w-4 h-4" />
                       <span>Kelola Pesanan</span>
                     </div>
                     {activeOrdersCount > 0 && (
-                      <span className="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-bold">
+                      <span className="px-2 py-0.5 rounded-badge bg-luxury-gold text-luxury-black text-xs font-bold">
                         {activeOrdersCount}
                       </span>
                     )}
@@ -322,23 +317,37 @@ const SellerLayout = () => {
                   <Link
                     to="/seller/menu/add"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-surface-container"
+                    className={navLinkClass(location.pathname === '/seller/menu/add')}
                   >
-                    <PlusCircle className="w-4 h-4" />
-                    <span>Tambah Menu</span>
+                    <div className="flex items-center gap-3">
+                      <PlusCircle className="w-4 h-4" />
+                      <span>Tambah Menu</span>
+                    </div>
                   </Link>
                 </nav>
               </div>
 
-              <div className="pt-4 border-t border-surface-container">
+              <div className="pt-4 border-t border-white/10 flex flex-col gap-2">
                 <Link
                   to="/"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2 text-xs font-semibold text-primary"
+                  className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-luxury-gold"
                 >
                   <ArrowLeft className="w-4 h-4" />
-                  <span>Kembali ke Website Customer</span>
+                  <span>Kembali ke Website Pelanggan</span>
                 </Link>
+                {session && (
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleSellerLogout();
+                    }}
+                    className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-red-400 hover:bg-error/20 rounded-btn text-left"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Keluar Akun</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>

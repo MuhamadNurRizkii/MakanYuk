@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { getMenuImageUrl } from '../../services/menuService';
+import { BRAND_CONFIG } from '../../config/brand';
 import { 
   Search, 
   Plus, 
@@ -11,8 +12,7 @@ import {
   X,
   UtensilsCrossed,
   AlertCircle,
-  RefreshCw,
-  Loader2
+  RefreshCw
 } from 'lucide-react';
 
 const MenuCatalogPage = () => {
@@ -34,7 +34,6 @@ const MenuCatalogPage = () => {
 
   const filteredMenus = useMemo(() => {
     return menus.filter(item => {
-      // Category filter
       if (selectedCategory !== 'all' && selectedCategory !== 'Semua Menu') {
         const itemCatId = item.id_kategori || item.categories?.id_kategori;
         const itemCatName = item.category || item.categories?.nama_kategori;
@@ -43,7 +42,6 @@ const MenuCatalogPage = () => {
         }
       }
 
-      // Search term
       if (searchTerm.trim()) {
         const query = searchTerm.toLowerCase();
         const name = (item.nama_menu || item.name || '').toLowerCase();
@@ -58,81 +56,81 @@ const MenuCatalogPage = () => {
       const priceB = Number(b.harga || b.price || 0);
       if (sortBy === 'harga-terendah') return priceA - priceB;
       if (sortBy === 'harga-tertinggi') return priceB - priceA;
-      return 0; // rekomendasi
+      return 0;
     });
   }, [menus, selectedCategory, searchTerm, sortBy]);
 
   return (
-    <div className="max-w-[1200px] mx-auto px-4 md:px-6 py-6 pb-24">
+    <div className="max-w-[1200px] mx-auto px-4 md:px-6 py-8 pb-28">
       {/* Page Header & Search */}
-      <div className="flex flex-col gap-4 mb-6">
+      <div className="flex flex-col gap-5 mb-8">
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-secondary">
+          <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-luxury-gold">
             Katalog Lengkap
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline-md mt-0.5">
-            Katalog Menu KantinKita
+          <h1 className="text-2xl sm:text-3xl font-bold text-luxury-black tracking-tight mt-1">
+            Daftar Menu {BRAND_CONFIG.name}
           </h1>
-          <p className="text-sm text-on-surface-variant">
-            Pilih makanan, minuman, dan camilan favorit mahasiswa kampus dengan harga terjangkau.
+          <p className="text-sm text-luxury-gray-dark mt-1">
+            Pilih hidangan pembuka, sajian utama, dan minuman berkualitas restoran kami.
           </p>
         </div>
 
         {/* Search Bar & Sorter */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
           <div className="md:col-span-8 relative">
-            <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" />
+            <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-luxury-gray" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Cari nasi ayam geprek, mie, es teh..."
-              className="w-full pl-12 pr-10 py-3 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+              placeholder="Cari nama hidangan, kategori, atau deskripsi..."
+              className="w-full pl-11 pr-10 py-3 rounded-input bg-white border border-outline-variant text-luxury-black text-sm placeholder:text-luxury-gray focus:outline-none focus:border-luxury-gold focus:ring-1 focus:ring-luxury-gold shadow-card"
             />
             {searchTerm && (
               <button
                 onClick={() => setSearchTerm('')}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-luxury-gray hover:text-luxury-black"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
           </div>
 
-          <div className="md:col-span-4 flex items-center gap-2">
+          <div className="md:col-span-4">
             <div className="w-full relative">
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="w-full px-4 py-3 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary shadow-sm appearance-none cursor-pointer"
+                className="w-full px-4 py-3 rounded-input bg-white border border-outline-variant text-luxury-black text-sm focus:outline-none focus:border-luxury-gold focus:ring-1 focus:ring-luxury-gold shadow-card appearance-none cursor-pointer"
               >
                 <option value="rekomendasi">Urutkan: Rekomendasi</option>
-                <option value="harga-terendah">Harga: Termurah</option>
-                <option value="harga-tertinggi">Harga: Termahal</option>
+                <option value="harga-terendah">Harga: Terendah</option>
+                <option value="harga-tertinggi">Harga: Tertinggi</option>
               </select>
-              <SlidersHorizontal className="w-4 h-4 text-on-surface-variant absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <SlidersHorizontal className="w-4 h-4 text-luxury-gray absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
         </div>
       </div>
 
       {/* Category Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-4 scrollbar-none mb-4">
+      <div className="flex items-center gap-2 overflow-x-auto pb-4 scrollbar-none mb-6 border-b border-outline-variant/60">
         {categoryTabs.map((cat) => (
           <button
             key={cat.id}
             onClick={() => setSelectedCategory(cat.id)}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex-shrink-0 transition-all ${
+            className={`px-4 py-2 rounded-btn text-xs font-semibold flex-shrink-0 transition-all ${
               selectedCategory === cat.id
-                ? 'bg-primary-container text-on-primary shadow-sm'
-                : 'bg-surface-container-lowest text-on-surface-variant hover:text-on-surface border border-surface-container'
+                ? 'bg-luxury-black text-luxury-gold border border-luxury-black'
+                : 'bg-white text-luxury-gray-dark hover:text-luxury-black border border-outline-variant'
             }`}
           >
             {cat.label}
           </button>
         ))}
-        <span className="text-xs text-on-surface-variant ml-auto hidden sm:inline-block">
-          Ditemukan <strong className="text-on-surface">{filteredMenus.length}</strong> menu
+        <span className="text-xs text-luxury-gray-dark ml-auto hidden sm:inline-block shrink-0 pl-4">
+          Menampilkan <strong className="text-luxury-black">{filteredMenus.length}</strong> hidangan
         </span>
       </div>
 
@@ -140,26 +138,26 @@ const MenuCatalogPage = () => {
       {menusLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-            <div key={i} className="flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden shadow-sm border border-surface-container animate-pulse">
-              <div className="w-full aspect-[4/3] bg-surface-container"></div>
-              <div className="p-4 flex flex-col gap-2">
-                <div className="h-3 w-16 bg-surface-container rounded"></div>
-                <div className="h-4 w-3/4 bg-surface-container rounded"></div>
-                <div className="h-3 w-full bg-surface-container rounded"></div>
-                <div className="h-8 w-full bg-surface-container rounded mt-2"></div>
+            <div key={i} className="flex flex-col rounded-card bg-white overflow-hidden shadow-card border border-outline-variant animate-pulse">
+              <div className="w-full aspect-[4/3] bg-surface-container-high"></div>
+              <div className="p-4 flex flex-col gap-2.5">
+                <div className="h-3 w-16 bg-surface-container-high rounded-sm"></div>
+                <div className="h-4 w-3/4 bg-surface-container-high rounded-sm"></div>
+                <div className="h-3 w-full bg-surface-container-high rounded-sm"></div>
+                <div className="h-8 w-full bg-surface-container-high rounded-sm mt-2"></div>
               </div>
             </div>
           ))}
         </div>
       ) : menusError ? (
         /* Error State */
-        <div className="p-12 text-center rounded-2xl bg-error-container/20 border border-error-container text-on-surface">
+        <div className="p-12 text-center rounded-card bg-white border border-error/30 shadow-card">
           <AlertCircle className="w-12 h-12 text-error mx-auto mb-3" />
           <h3 className="text-base font-bold text-error">Gagal Memuat Menu</h3>
-          <p className="text-sm text-on-surface-variant mt-1">{menusError}</p>
+          <p className="text-sm text-luxury-gray-dark mt-1">{menusError}</p>
           <button
             onClick={fetchMenus}
-            className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary/90 transition-colors shadow-sm"
+            className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-btn bg-luxury-black text-white text-xs font-semibold hover:bg-primary-hover transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Coba Muat Ulang</span>
@@ -167,12 +165,12 @@ const MenuCatalogPage = () => {
         </div>
       ) : filteredMenus.length === 0 ? (
         /* Food Empty State */
-        <div className="p-12 text-center rounded-2xl bg-surface-container-lowest border border-surface-container">
-          <UtensilsCrossed className="w-10 h-10 text-on-surface-variant mx-auto mb-2 opacity-50" />
-          <p className="text-base font-semibold text-on-surface">Menu tidak ditemukan</p>
-          <p className="text-sm text-on-surface-variant mt-1">
+        <div className="p-12 text-center rounded-card bg-white border border-outline-variant shadow-card">
+          <UtensilsCrossed className="w-10 h-10 text-luxury-gray mx-auto mb-3" />
+          <p className="text-base font-bold text-luxury-black">Menu tidak ditemukan</p>
+          <p className="text-sm text-luxury-gray-dark mt-1">
             {menus.length === 0 
-              ? "Belum ada menu yang didaftarkan pada sistem KantinKita."
+              ? `Belum ada menu yang didaftarkan pada sistem ${BRAND_CONFIG.name}.`
               : "Coba kata kunci lain atau bersihkan filter pencarian."}
           </p>
           {(searchTerm || selectedCategory !== 'all') && (
@@ -181,7 +179,7 @@ const MenuCatalogPage = () => {
                 setSearchTerm('');
                 setSelectedCategory('all');
               }}
-              className="mt-4 px-4 py-2 text-xs font-bold text-primary bg-primary-fixed rounded-xl hover:bg-primary-fixed/80"
+              className="mt-5 px-4 py-2 text-xs font-semibold text-luxury-black bg-luxury-gold rounded-btn hover:bg-luxury-gold-hover transition-colors"
             >
               Reset Filter
             </button>
@@ -190,14 +188,14 @@ const MenuCatalogPage = () => {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {filteredMenus.map((item) => {
-            const categoryName = item.category || item.categories?.nama_kategori || "Menu Kantin";
+            const categoryName = item.category || item.categories?.nama_kategori || "Menu Restoran";
             const imgUrl = getMenuImageUrl(item.foto) || item.image || "/assets/images/img_04.png";
             const isOutOfStock = (item.stok !== undefined && item.stok <= 0) || item.tersedia === false;
 
             return (
               <div
                 key={item.id || item.id_menu}
-                className="flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden shadow-sm border border-surface-container hover:shadow-md transition-all duration-300 transform hover:-translate-y-1 group"
+                className="flex flex-col rounded-card bg-white overflow-hidden shadow-card border border-outline-variant hover:border-luxury-gold/60 transition-all duration-200 group"
               >
                 <div className="relative w-full aspect-[4/3] overflow-hidden bg-surface-container">
                   <Link to={`/menu/${item.id || item.id_menu}`}>
@@ -208,13 +206,13 @@ const MenuCatalogPage = () => {
                     />
                   </Link>
 
-                  <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-secondary-container text-on-secondary-container text-[11px] font-bold shadow-sm">
+                  <div className="absolute top-3 left-3 px-2.5 py-1 rounded-badge bg-luxury-black/85 backdrop-blur-sm text-luxury-gold text-[10px] font-semibold uppercase tracking-wider">
                     {categoryName}
                   </div>
 
                   {isOutOfStock && (
-                    <div className="absolute inset-0 bg-inverse-surface/60 backdrop-blur-[2px] flex items-center justify-center">
-                      <span className="px-3 py-1 rounded-full bg-error text-on-error text-xs font-extrabold uppercase tracking-wider">
+                    <div className="absolute inset-0 bg-luxury-black/65 backdrop-blur-[1px] flex items-center justify-center">
+                      <span className="px-3 py-1 rounded-badge bg-error text-white text-xs font-bold uppercase tracking-wider">
                         Habis
                       </span>
                     </div>
@@ -223,24 +221,20 @@ const MenuCatalogPage = () => {
 
                 <div className="p-4 flex flex-col flex-1 justify-between gap-3">
                   <div>
-                    <div className="text-[11px] text-on-surface-variant mb-1">
-                      <span>{categoryName}</span>
-                    </div>
-
                     <Link to={`/menu/${item.id || item.id_menu}`}>
-                      <h3 className="text-sm font-bold text-on-surface line-clamp-1 hover:text-primary transition-colors">
+                      <h3 className="text-sm font-bold text-luxury-black line-clamp-1 hover:text-luxury-gold transition-colors">
                         {item.nama_menu || item.name}
                       </h3>
                     </Link>
-                    <p className="text-xs text-on-surface-variant line-clamp-2 mt-1 leading-relaxed">
+                    <p className="text-xs text-luxury-gray-dark line-clamp-2 mt-1 leading-relaxed">
                       {item.deskripsi || item.description}
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-surface-container">
+                  <div className="flex items-center justify-between pt-3 border-t border-outline-variant/60">
                     <div className="flex flex-col">
-                      <span className="text-[10px] text-on-surface-variant">Harga</span>
-                      <span className="text-base font-bold text-secondary">
+                      <span className="text-[10px] text-luxury-gray uppercase tracking-wider">Harga</span>
+                      <span className="text-base font-bold text-luxury-gold">
                         Rp {Number(item.harga || item.price || 0).toLocaleString('id-ID')}
                       </span>
                     </div>
@@ -248,21 +242,21 @@ const MenuCatalogPage = () => {
                     <div className="flex items-center gap-1.5">
                       <Link
                         to={`/menu/${item.id || item.id_menu}`}
-                        className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-primary hover:bg-surface-container transition-colors"
+                        className="px-2.5 py-2 rounded-btn text-xs font-medium text-luxury-gray-dark hover:text-luxury-black hover:bg-luxury-gray-light transition-colors"
                       >
                         Detail
                       </Link>
                       <button
                         onClick={() => addToCart(item, 1)}
                         disabled={isOutOfStock}
-                        className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors shadow-sm active:scale-95 ${
+                        className={`inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-btn transition-colors active:scale-95 ${
                           isOutOfStock
-                            ? 'bg-surface-container text-on-surface-variant cursor-not-allowed opacity-60'
-                            : 'bg-primary-container text-on-primary hover:bg-primary'
+                            ? 'bg-surface-container text-luxury-gray cursor-not-allowed'
+                            : 'bg-luxury-gold text-luxury-black hover:bg-luxury-gold-hover'
                         }`}
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>{isOutOfStock ? 'Habis' : 'Pesan'}</span>
+                        <span>{isOutOfStock ? 'Habis' : 'Tambah'}</span>
                       </button>
                     </div>
                   </div>
@@ -278,25 +272,25 @@ const MenuCatalogPage = () => {
         <div className="fixed bottom-4 left-4 right-4 max-w-[640px] mx-auto z-40">
           <Link
             to="/cart"
-            className="flex items-center justify-between px-5 py-3.5 rounded-2xl bg-primary-container text-on-primary shadow-2xl hover:bg-primary transition-all duration-200 border border-primary-fixed/30"
+            className="flex items-center justify-between px-5 py-3.5 rounded-card bg-luxury-black text-white shadow-elevated hover:bg-primary-hover transition-all duration-200 border border-luxury-gold/40"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3.5">
               <div className="relative">
-                <ShoppingCart className="w-6 h-6" />
-                <span className="absolute -top-1.5 -right-2 w-5 h-5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-bold flex items-center justify-center">
+                <ShoppingCart className="w-5 h-5 text-luxury-gold" />
+                <span className="absolute -top-2 -right-2 min-w-[18px] h-[18px] px-1 rounded-badge bg-luxury-gold text-luxury-black text-[11px] font-bold flex items-center justify-center">
                   {cartCount}
                 </span>
               </div>
               <div className="flex flex-col">
-                <span className="text-xs font-medium text-on-primary-container">Total Pesanan ({cartCount} item)</span>
-                <span className="text-base font-bold">
+                <span className="text-[11px] font-medium text-luxury-gray">Total Pesanan ({cartCount} item)</span>
+                <span className="text-sm font-bold text-white">
                   Rp {cartSubtotal.toLocaleString('id-ID')}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-1 text-sm font-bold">
-              <span>Buka Keranjang</span>
+            <div className="flex items-center gap-1.5 text-xs font-bold text-luxury-gold">
+              <span>Lihat Keranjang</span>
               <ArrowRight className="w-4 h-4" />
             </div>
           </Link>

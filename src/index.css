@@ -2,10 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --color-black: #171717;
+  --color-gold: #C9A646;
+  --color-gold-hover: #B59236;
+  --color-gray: #929292;
+  --color-gray-dark: #555555;
+  --color-background: #F2F2F2;
+  --color-surface: #FFFFFF;
+  --color-text-primary: #171717;
+  --color-text-secondary: #555555;
+  --color-border: #E2E2E2;
+
+  --radius-card: 10px;
+  --radius-button: 7px;
+  --radius-input: 7px;
+  --radius-badge: 5px;
+
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-elevated: 0 8px 24px rgba(0, 0, 0, 0.10);
+}
+
 @layer base {
   body {
-    background-color: #fef8f0;
-    color: #1d1b17;
+    background-color: var(--color-background);
+    color: var(--color-text-primary);
+    font-family: 'Inter', sans-serif;
   }
 }
 

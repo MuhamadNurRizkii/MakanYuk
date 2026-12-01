@@ -185,38 +185,38 @@ const CategoryManagementPage = () => {
         <div>
           {/* Breadcrumb */}
           <nav className="flex items-center gap-1.5 text-on-surface-variant text-xs mb-1">
-            <Link to="/seller/dashboard" className="hover:text-primary transition-colors">Portal Penjual</Link>
+            <Link to="/seller/dashboard" className="hover:text-primary transition-colors">Portal Pengelola</Link>
             <ChevronRight className="w-3.5 h-3.5 text-outline" />
             <span className="text-primary font-semibold">Kelola Kategori</span>
           </nav>
           {/* Title & Description */}
-          <h1 className="text-2xl font-bold text-primary font-headline-md tracking-tight">
-            Kelola Kategori Kantin
+          <h1 className="text-2xl font-bold text-primary tracking-tight">
+            Kelola Kategori Restoran
           </h1>
           <p className="text-xs text-on-surface-variant mt-0.5">
-            Atur kategori untuk mengelompokkan menu makanan dan minuman di loket KantinKita.
+            Atur kategori untuk mengelompokkan hidangan dan minuman restoran Anda.
           </p>
         </div>
 
         {/* Metadata Badges */}
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="bg-surface-container-lowest px-4 py-2.5 rounded-2xl shadow-sm border border-surface-container flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
-              <Store className="w-5 h-5 text-primary" />
+          <div className="bg-surface-container-lowest px-4 py-2.5 rounded-card shadow-card border border-outline-variant flex items-center gap-3">
+            <div className="w-9 h-9 rounded-btn bg-luxury-black flex items-center justify-center text-luxury-gold">
+              <Store className="w-4 h-4" />
             </div>
             <div className="flex flex-col">
-              <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-wider">Loket Aktif</span>
-              <span className="text-xs text-on-surface font-bold">{sellerProfile.storeName || "KantinKita"} • Lt. 1</span>
+              <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-wider">Restoran Aktif</span>
+              <span className="text-xs text-on-surface font-bold">{sellerProfile.storeName}</span>
             </div>
           </div>
 
-          <div className="bg-surface-container-lowest px-4 py-2.5 rounded-2xl shadow-sm border border-surface-container flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed">
-              <FolderTree className="w-5 h-5 text-secondary" />
+          <div className="bg-surface-container-lowest px-4 py-2.5 rounded-card shadow-card border border-outline-variant flex items-center gap-3">
+            <div className="w-9 h-9 rounded-btn bg-luxury-gold flex items-center justify-center text-luxury-black">
+              <FolderTree className="w-4 h-4" />
             </div>
             <div className="flex flex-col">
               <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-wider">Total Terdaftar</span>
-              <span className="text-xs text-secondary font-bold">{categories.length} Kategori</span>
+              <span className="text-xs text-luxury-black font-bold">{categories.length} Kategori</span>
             </div>
           </div>
         </div>
@@ -227,15 +227,15 @@ const CategoryManagementPage = () => {
         {/* Card Header Area */}
         <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-surface-container">
           <div>
-            <h2 className="text-base font-bold text-on-surface font-headline-sm">Daftar Kategori</h2>
+            <h2 className="text-base font-bold text-on-surface">Daftar Kategori</h2>
             <p className="text-xs text-on-surface-variant mt-0.5">
-              Kelola kategori hidangan untuk mempermudah mahasiswa menemukan menu di aplikasi KantinKita.
+              Kelola kategori hidangan untuk mempermudah pelanggan menemukan menu di restoran.
             </p>
           </div>
           <button 
             type="button"
             onClick={handleOpenAdd}
-            className="inline-flex items-center justify-center gap-2 bg-primary-container hover:bg-primary text-on-primary px-5 py-2.5 rounded-2xl text-xs font-bold shadow-md transition-all active:scale-95 shrink-0"
+            className="inline-flex items-center justify-center gap-2 bg-luxury-gold hover:bg-luxury-gold-hover text-luxury-black px-5 py-2.5 rounded-btn text-xs font-bold transition-all active:scale-95 shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Tambah Kategori</span>
@@ -265,8 +265,8 @@ const CategoryManagementPage = () => {
           </div>
 
           <div className="w-full sm:w-auto flex items-center justify-end">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed/40 text-primary text-[11px] font-bold">
-              <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-badge bg-luxury-black text-luxury-gold text-[11px] font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-luxury-gold"></span>
               <span>{filteredCategories.length} Kategori Aktif</span>
             </span>
           </div>
@@ -416,25 +416,12 @@ const CategoryManagementPage = () => {
                 Menampilkan <strong className="text-on-surface font-semibold">{filteredCategories.length}</strong> dari <strong className="text-on-surface font-semibold">{categories.length}</strong> total kategori
               </span>
               <div className="inline-flex items-center gap-1 text-[11px] text-on-surface-variant font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
-                <span>Kategori aktif untuk menu mahasiswa</span>
+                <CheckCircle2 className="w-3.5 h-3.5 text-luxury-gold" />
+                <span>Kategori aktif untuk katalog restoran</span>
               </div>
             </div>
           </div>
         )}
-      </div>
-
-      {/* Information Guidance Banner */}
-      <div className="mt-6 bg-surface-container-lowest border border-surface-container rounded-2xl p-4 flex items-start gap-3.5 shadow-sm">
-        <div className="w-8 h-8 rounded-xl bg-primary-fixed flex items-center justify-center text-primary shrink-0 mt-0.5">
-          <Database className="w-4 h-4" />
-        </div>
-        <div className="flex flex-col text-xs">
-          <h4 className="font-bold text-on-surface">Skema Database Terpantau Sederhana & Cepat</h4>
-          <p className="text-on-surface-variant mt-0.5 leading-relaxed">
-            Entitas tabel kategori tersinkronisasi murni dengan atribut <code className="bg-surface-container px-1 py-0.5 rounded text-primary font-bold">id_kategori</code> dan <code className="bg-surface-container px-1 py-0.5 rounded text-primary font-bold">nama_kategori</code>. Bebas beban metadata non-primer untuk respon pemesanan loket tercepat.
-          </p>
-        </div>
       </div>
 
       {/* MODAL 1: Tambah Kategori */}
@@ -459,7 +446,7 @@ const CategoryManagementPage = () => {
             </div>
 
             <p className="text-xs text-on-surface-variant">
-              Tambahkan nama kategori baru untuk mengelompokkan makanan atau minuman di loket Anda.
+              Tambahkan nama kategori baru untuk mengelompokkan hidangan dan minuman restoran Anda.
             </p>
 
             <form onSubmit={handleSubmitAdd} className="flex flex-col gap-4 text-xs mt-1">
@@ -584,8 +571,8 @@ const CategoryManagementPage = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-inverse-surface/50 backdrop-blur-sm" onClick={handleCloseModal}></div>
           <div className="relative w-full max-w-sm bg-surface-container-lowest rounded-3xl shadow-2xl p-6 border border-surface-container flex flex-col items-center text-center gap-4 z-10 animate-scaleUp">
-            <div className="w-14 h-14 rounded-full bg-error-container text-error flex items-center justify-center">
-              <AlertCircle className="w-7 h-7" />
+            <div className="w-12 h-12 rounded-btn bg-error-container text-error flex items-center justify-center">
+              <AlertCircle className="w-6 h-6" />
             </div>
 
             <div>

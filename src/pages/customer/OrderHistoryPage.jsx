@@ -2,8 +2,9 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/authContext';
-import { getCustomerOrders, formatOrderStatus } from '../../services/orderService';
+import { getCustomerOrders, formatOrderStatus, formatPaymentStatus } from '../../services/orderService';
 import { getMenuImageUrl } from '../../services/menuService';
+import { BRAND_CONFIG } from '../../config/brand';
 import { 
   Clock, 
   CheckCircle2, 
@@ -12,7 +13,6 @@ import {
   RotateCcw, 
   ShoppingBag, 
   X,
-  Loader2,
   AlertCircle,
   RefreshCw,
   LogIn
@@ -85,7 +85,7 @@ const OrderHistoryPage = () => {
           paymentStatus: o.status_pembayaran,
           paymentMethod: o.metode_pembayaran === 'qris' ? 'QRIS' : o.metode_pembayaran === 'tunai' ? 'Tunai di Kasir' : (o.metode_pembayaran || 'Tunai di Kasir'),
           metode_pembayaran: o.metode_pembayaran,
-          counter: "Loket Kantin Utama • Lt. 1",
+          counter: BRAND_CONFIG.pickupPoint,
           notes: o.catatan || "",
           total: Number(o.total_bayar || 0),
           total_bayar: Number(o.total_bayar || 0),
@@ -95,7 +95,6 @@ const OrderHistoryPage = () => {
 
       setOrders(mapped);
 
-      // Jika baru saja checkout dan dialihkan ke sini, buka otomatis tiket pesanan baru
       if (location.state?.newOrderId) {
         const found = mapped.find(ord => 
           ord.kode_order === location.state.newOrderId || 
@@ -146,21 +145,20 @@ const OrderHistoryPage = () => {
     }
   };
 
-  // State jika belum login
   if (!authLoading && !userId) {
     return (
       <div className="max-w-[600px] mx-auto px-4 py-20 text-center">
-        <div className="w-16 h-16 rounded-3xl bg-secondary-container/30 text-secondary flex items-center justify-center mx-auto mb-4">
-          <LogIn className="w-8 h-8" />
+        <div className="w-14 h-14 rounded-card bg-luxury-black text-luxury-gold flex items-center justify-center mx-auto mb-4">
+          <LogIn className="w-7 h-7" />
         </div>
-        <h2 className="text-xl font-bold text-on-surface">Masuk untuk Melihat Riwayat</h2>
-        <p className="text-sm text-on-surface-variant mt-2 max-w-sm mx-auto">
-          Kamu harus login terlebih dahulu untuk melihat daftar pesanan makanan dan tiket loket KantinKita.
+        <h2 className="text-xl font-bold text-luxury-black">Masuk untuk Melihat Riwayat</h2>
+        <p className="text-sm text-luxury-gray-dark mt-2 max-w-sm mx-auto">
+          Anda harus masuk terlebih dahulu untuk melihat daftar pesanan dan tiket pengambilan {BRAND_CONFIG.name}.
         </p>
         <Link
           to="/login"
           state={{ from: '/orders' }}
-          className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-primary text-on-primary text-xs font-bold shadow-sm hover:bg-primary-hover transition-colors"
+          className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-btn bg-luxury-gold text-luxury-black text-xs font-bold hover:bg-luxury-gold-hover transition-colors"
         >
           <LogIn className="w-4 h-4" />
           <span>Masuk ke Akun</span>
@@ -170,27 +168,27 @@ const OrderHistoryPage = () => {
   }
 
   return (
-    <div className="max-w-[1200px] mx-auto px-4 md:px-6 py-6 pb-20">
+    <div className="max-w-[1200px] mx-auto px-4 md:px-6 py-8 pb-24">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div className="flex flex-col gap-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-secondary">
-            Aktivitas Belanja
+          <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-luxury-gold">
+            Aktivitas Pesanan
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline-md">
-            Riwayat Pesanan KantinKita
+          <h1 className="text-2xl sm:text-3xl font-bold text-luxury-black tracking-tight">
+            Riwayat Pesanan
           </h1>
-          <p className="text-sm text-on-surface-variant">
-            Pantau status pesanan makananmu secara real-time dan tunjukkan tiket saat mengambil di loket.
+          <p className="text-sm text-luxury-gray-dark">
+            Pantau status pesanan Anda secara real-time dan tunjukkan tiket saat pengambilan.
           </p>
         </div>
 
         <button
           onClick={fetchMyOrders}
           disabled={loading}
-          className="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-surface-container text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors disabled:opacity-50"
+          className="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-btn bg-white border border-outline-variant text-xs font-semibold text-luxury-black hover:border-luxury-gold transition-colors disabled:opacity-50"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 text-luxury-gold ${loading ? 'animate-spin' : ''}`} />
           <span>Muat Ulang</span>
         </button>
       </div>
@@ -201,10 +199,10 @@ const OrderHistoryPage = () => {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+            className={`px-4 py-2 rounded-btn text-xs font-semibold transition-all ${
               activeTab === tab.id
-                ? 'bg-primary-container text-on-primary shadow-sm'
-                : 'bg-surface-container-lowest text-on-surface-variant hover:text-on-surface border border-surface-container'
+                ? 'bg-luxury-black text-luxury-gold border border-luxury-black'
+                : 'bg-white text-luxury-gray-dark hover:text-luxury-black border border-outline-variant'
             }`}
           >
             {tab.label}
@@ -214,14 +212,14 @@ const OrderHistoryPage = () => {
 
       {/* Error State */}
       {error && (
-        <div className="p-4 mb-6 rounded-2xl bg-error-container text-on-error-container text-xs flex items-center justify-between gap-3 border border-error/20">
+        <div className="p-4 mb-6 rounded-card bg-error-container text-on-error-container text-xs flex items-center justify-between gap-3 border border-error/25">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
           <button 
             onClick={fetchMyOrders}
-            className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-bold text-[11px] shadow-sm hover:bg-surface-container shrink-0"
+            className="px-3 py-1.5 rounded-btn bg-white text-luxury-black font-semibold text-[11px] border border-outline-variant hover:border-luxury-gold shrink-0"
           >
             Coba Lagi
           </button>
@@ -232,38 +230,38 @@ const OrderHistoryPage = () => {
       {loading ? (
         <div className="flex flex-col gap-4">
           {[1, 2].map((i) => (
-            <div key={i} className="p-5 rounded-3xl bg-surface-container-lowest border border-surface-container shadow-sm animate-pulse flex flex-col gap-4">
-              <div className="flex justify-between items-center pb-3 border-b border-surface-container">
-                <div className="h-5 bg-surface-container rounded w-32"></div>
-                <div className="h-6 bg-surface-container rounded-full w-24"></div>
+            <div key={i} className="p-5 rounded-card bg-white border border-outline-variant shadow-card animate-pulse flex flex-col gap-4">
+              <div className="flex justify-between items-center pb-3 border-b border-outline-variant/60">
+                <div className="h-5 bg-surface-container-high rounded-sm w-32"></div>
+                <div className="h-6 bg-surface-container-high rounded-sm w-24"></div>
               </div>
               <div className="flex gap-3">
-                <div className="w-12 h-12 bg-surface-container rounded-xl"></div>
+                <div className="w-12 h-12 bg-surface-container-high rounded-btn"></div>
                 <div className="flex-1 space-y-2">
-                  <div className="h-4 bg-surface-container rounded w-1/3"></div>
-                  <div className="h-3 bg-surface-container rounded w-1/4"></div>
+                  <div className="h-4 bg-surface-container-high rounded-sm w-1/3"></div>
+                  <div className="h-3 bg-surface-container-high rounded-sm w-1/4"></div>
                 </div>
               </div>
-              <div className="flex justify-between items-center pt-3 border-t border-surface-container">
-                <div className="h-4 bg-surface-container rounded w-28"></div>
-                <div className="h-8 bg-surface-container rounded-xl w-32"></div>
+              <div className="flex justify-between items-center pt-3 border-t border-outline-variant/60">
+                <div className="h-4 bg-surface-container-high rounded-sm w-28"></div>
+                <div className="h-8 bg-surface-container-high rounded-btn w-32"></div>
               </div>
             </div>
           ))}
         </div>
       ) : filteredOrders.length === 0 ? (
         /* Empty State */
-        <div className="p-12 text-center rounded-3xl bg-surface-container-lowest border border-surface-container shadow-sm">
-          <ShoppingBag className="w-12 h-12 text-on-surface-variant mx-auto mb-3 opacity-60" />
-          <h3 className="text-base font-bold text-on-surface">Belum ada pesanan pada tab ini</h3>
-          <p className="text-xs text-on-surface-variant mt-1">
-            Pesanan makanan dan minuman kampus yang kamu buat akan muncul di sini.
+        <div className="p-12 text-center rounded-card bg-white border border-outline-variant shadow-card">
+          <ShoppingBag className="w-10 h-10 text-luxury-gray mx-auto mb-3" />
+          <h3 className="text-base font-bold text-luxury-black">Belum ada pesanan pada tab ini</h3>
+          <p className="text-xs text-luxury-gray-dark mt-1">
+            Pesanan makanan dan minuman yang Anda buat akan muncul di sini.
           </p>
           <Link
             to="/menu"
-            className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold shadow-sm hover:bg-primary-hover transition-colors"
+            className="mt-5 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-btn bg-luxury-gold text-luxury-black text-xs font-bold hover:bg-luxury-gold-hover transition-colors"
           >
-            <span>Pesan Makanan Sekarang</span>
+            <span>Pesan Hidangan Sekarang</span>
           </Link>
         </div>
       ) : (
@@ -274,42 +272,56 @@ const OrderHistoryPage = () => {
             const isReady = s === "siap_diambil" || s === "siap diambil";
             const isCooking = s === "diproses" || s === "sedang dimasak";
             const isDone = s === "selesai";
+            const isPaid = String(order.status_pembayaran || '').toLowerCase() === 'dibayar';
 
             return (
               <div
                 key={order.id || order.kode_order}
-                className="p-5 rounded-3xl bg-surface-container-lowest border border-surface-container shadow-sm hover:shadow-md transition-shadow flex flex-col gap-4"
+                className="p-5 rounded-card bg-white border border-outline-variant shadow-card hover:border-luxury-gold/60 transition-all flex flex-col gap-4"
               >
-                {/* Header: Order ID, Date, Counter, Status Badge */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-surface-container">
+                {/* Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant/60">
                   <div className="flex items-center gap-3">
-                    <span className="font-bold text-base text-primary tracking-tight">
+                    <span className="font-bold text-base text-luxury-black tracking-tight">
                       #{order.id || order.kode_order}
                     </span>
-                    <span className="text-xs text-on-surface-variant">
+                    <span className="text-xs text-luxury-gray-dark">
                       • {order.orderTime || new Date(order.tanggal_pesan || Date.now()).toLocaleDateString('id-ID')}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <span className="hidden sm:inline-flex items-center gap-1 text-xs text-on-surface-variant font-medium">
-                      <Store className="w-3.5 h-3.5 text-secondary" />
-                      {order.counter || "Loket Kantin Utama • Lt. 1"}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="hidden sm:inline-flex items-center gap-1 text-xs text-luxury-gray-dark font-medium">
+                      <Store className="w-3.5 h-3.5 text-luxury-gold" />
+                      {order.counter || BRAND_CONFIG.pickupPoint}
                     </span>
 
-                    {/* Status Badge */}
+                    {/* Payment Status Badge */}
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 ${
-                        isReady
-                          ? 'bg-secondary-fixed text-on-secondary-fixed animate-pulse'
-                          : isCooking
-                          ? 'bg-primary-fixed text-on-primary-fixed'
-                          : 'bg-surface-container-high text-on-surface-variant'
+                      className={`px-2.5 py-1 rounded-badge text-[11px] font-semibold ${
+                        isPaid
+                          ? 'bg-success-container text-on-success-container'
+                          : 'bg-warning-container text-on-warning-container'
                       }`}
                     >
-                      {isReady && <span className="w-2 h-2 rounded-full bg-secondary"></span>}
-                      {isCooking && <Clock className="w-3.5 h-3.5" />}
-                      {isDone && <CheckCircle2 className="w-3.5 h-3.5 text-primary" />}
+                      {formatPaymentStatus(order.status_pembayaran)}
+                    </span>
+
+                    {/* Order Status Badge */}
+                    <span
+                      className={`px-2.5 py-1 rounded-badge text-[11px] font-bold flex items-center gap-1.5 ${
+                        isReady
+                          ? 'bg-luxury-gold text-luxury-black'
+                          : isCooking
+                          ? 'bg-luxury-black text-luxury-gold'
+                          : isDone
+                          ? 'bg-success-container text-on-success-container'
+                          : 'bg-luxury-gray-light text-luxury-gray-dark border border-outline-variant'
+                      }`}
+                    >
+                      {isReady && <span className="w-1.5 h-1.5 rounded-full bg-luxury-black"></span>}
+                      {isCooking && <Clock className="w-3 h-3" />}
+                      {isDone && <CheckCircle2 className="w-3 h-3" />}
                       <span>{formatOrderStatus(order.status_pesanan || order.status)}</span>
                     </span>
                   </div>
@@ -323,51 +335,50 @@ const OrderHistoryPage = () => {
                         <img
                           src={item.image || "/assets/images/img_04.png"}
                           alt={item.name || item.nama_menu}
-                          className="w-12 h-12 rounded-xl object-cover shrink-0 border border-surface-container"
+                          className="w-12 h-12 rounded-btn object-cover shrink-0 border border-outline-variant"
                         />
                         <div className="flex flex-col min-w-0">
-                          <span className="font-bold text-sm text-on-surface truncate">{item.name || item.nama_menu}</span>
-                          <span className="text-on-surface-variant line-clamp-1">
+                          <span className="font-bold text-sm text-luxury-black truncate">{item.name || item.nama_menu}</span>
+                          <span className="text-luxury-gray-dark line-clamp-1">
                             {item.quantity}x @ Rp {Number(item.price || item.harga || 0).toLocaleString('id-ID')}
                             {item.notes ? ` • ${item.notes}` : ''}
                           </span>
                         </div>
                       </div>
 
-                      <span className="font-bold text-sm text-on-surface shrink-0">
+                      <span className="font-bold text-sm text-luxury-black shrink-0">
                         Rp {((item.price || item.harga || 0) * item.quantity).toLocaleString('id-ID')}
                       </span>
                     </div>
                   ))}
                 </div>
 
-                {/* Footer: Pickup slot, total price, and action buttons */}
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-surface-container text-xs">
-                  <div className="flex items-center gap-2 text-on-surface-variant">
-                    <Clock className="w-4 h-4 text-primary" />
-                    <span>Waktu Pickup: <strong className="text-on-surface">{order.pickupTime || order.waktu_pengambilan}</strong></span>
+                {/* Footer */}
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-outline-variant/60 text-xs">
+                  <div className="flex items-center gap-2 text-luxury-gray-dark">
+                    <Clock className="w-4 h-4 text-luxury-gold" />
+                    <span>Waktu Pengambilan: <strong className="text-luxury-black">{order.pickupTime || order.waktu_pengambilan}</strong></span>
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <div className="flex flex-col text-right">
-                      <span className="text-[10px] text-on-surface-variant">Total Pembayaran</span>
-                      <span className="text-base font-extrabold text-secondary">
+                    <div className="flex flex-col text-right mr-1">
+                      <span className="text-[10px] text-luxury-gray uppercase tracking-wider">Total</span>
+                      <span className="text-base font-bold text-luxury-gold">
                         Rp {Number(order.total || order.total_bayar || 0).toLocaleString('id-ID')}
                       </span>
                     </div>
 
-                    {/* Show Ticket / Reorder buttons */}
                     <button
                       onClick={() => setSelectedTicketOrder(order)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary-container text-on-primary font-bold text-xs shadow-sm hover:bg-primary transition-colors"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-btn bg-luxury-black text-white font-semibold text-xs hover:bg-primary-hover transition-colors"
                     >
-                      <QrCode className="w-3.5 h-3.5" />
+                      <QrCode className="w-3.5 h-3.5 text-luxury-gold" />
                       <span>Kode Ambil</span>
                     </button>
 
                     <button
                       onClick={() => handleReorder(order)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high font-semibold text-xs transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-btn bg-luxury-gray-light border border-outline-variant text-luxury-black hover:border-luxury-gold font-semibold text-xs transition-colors"
                       title="Pesan menu ini lagi"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
@@ -384,54 +395,54 @@ const OrderHistoryPage = () => {
       {/* Ticket Pickup Modal */}
       {selectedTicketOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-inverse-surface/50 backdrop-blur-sm" onClick={() => setSelectedTicketOrder(null)}></div>
-          <div className="relative w-full max-w-sm rounded-3xl bg-surface-container-lowest p-6 shadow-2xl border border-surface-container flex flex-col items-center text-center gap-4 z-10 animate-scaleUp">
+          <div className="fixed inset-0 bg-luxury-black/70 backdrop-blur-sm" onClick={() => setSelectedTicketOrder(null)}></div>
+          <div className="relative w-full max-w-sm rounded-card bg-white p-6 shadow-elevated border border-outline-variant flex flex-col items-center text-center gap-4 z-10">
             <button
               onClick={() => setSelectedTicketOrder(null)}
-              className="absolute right-4 top-4 p-1.5 rounded-full text-on-surface-variant hover:bg-surface-container"
+              className="absolute right-4 top-4 p-1.5 rounded-btn text-luxury-gray hover:text-luxury-black hover:bg-luxury-gray-light"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div className="flex flex-col items-center gap-1 pt-2">
-              <span className="text-xs uppercase font-bold text-secondary tracking-widest">
-                Tiket Pengambilan Makanan
+              <span className="text-[11px] uppercase font-bold text-luxury-gold tracking-[0.16em]">
+                Tiket Pengambilan
               </span>
-              <h3 className="text-3xl font-extrabold text-primary font-display-lg tracking-tight">
+              <h3 className="text-3xl font-bold text-luxury-black tracking-tight">
                 #{selectedTicketOrder.id || selectedTicketOrder.kode_order}
               </h3>
-              <span className="text-xs text-on-surface-variant">
-                Tunjukkan nomor ini ke kasir / loket kantin
+              <span className="text-xs text-luxury-gray-dark">
+                Tunjukkan kode ini kepada petugas {BRAND_CONFIG.name}
               </span>
             </div>
 
-            {/* Simulated QR & Barcode Card */}
-            <div className="w-full p-4 rounded-2xl bg-surface-container border border-surface-container-high flex flex-col items-center gap-2">
-              <div className="w-36 h-36 bg-white p-2.5 rounded-xl border border-outline-variant/30 flex items-center justify-center shadow-inner">
-                <QrCode className="w-24 h-24 text-primary" />
+            {/* QR Card */}
+            <div className="w-full p-4 rounded-btn bg-luxury-gray-light border border-outline-variant flex flex-col items-center gap-2">
+              <div className="w-36 h-36 bg-white p-2.5 rounded-btn border border-outline-variant flex items-center justify-center">
+                <QrCode className="w-24 h-24 text-luxury-black" />
               </div>
-              <span className="text-[11px] font-bold text-on-surface">
-                {selectedTicketOrder.counter || "Loket Kantin Utama • Lantai 1"}
+              <span className="text-[11px] font-semibold text-luxury-black">
+                {selectedTicketOrder.counter || BRAND_CONFIG.pickupPoint}
               </span>
             </div>
 
             {/* Order Details Brief */}
-            <div className="w-full text-left text-xs text-on-surface-variant flex flex-col gap-1.5 bg-surface-container-low p-3.5 rounded-xl">
+            <div className="w-full text-left text-xs text-luxury-gray-dark flex flex-col gap-2 bg-luxury-gray-light border border-outline-variant p-3.5 rounded-btn">
               <div className="flex justify-between">
                 <span>Pemesan:</span>
-                <span className="font-bold text-on-surface">{selectedTicketOrder.customerName}</span>
+                <span className="font-semibold text-luxury-black">{selectedTicketOrder.customerName}</span>
               </div>
               <div className="flex justify-between">
                 <span>Waktu Ambil:</span>
-                <span className="font-bold text-primary">{selectedTicketOrder.pickupTime || selectedTicketOrder.waktu_pengambilan}</span>
+                <span className="font-semibold text-luxury-black">{selectedTicketOrder.pickupTime || selectedTicketOrder.waktu_pengambilan}</span>
               </div>
               <div className="flex justify-between">
                 <span>Metode Bayar:</span>
-                <span className="font-bold text-on-surface">{selectedTicketOrder.paymentMethod || selectedTicketOrder.metode_pembayaran}</span>
+                <span className="font-semibold text-luxury-black">{selectedTicketOrder.paymentMethod || selectedTicketOrder.metode_pembayaran}</span>
               </div>
-              <div className="flex justify-between border-t border-surface-container pt-1.5">
+              <div className="flex justify-between border-t border-outline-variant pt-2">
                 <span>Total:</span>
-                <span className="font-extrabold text-secondary text-sm">
+                <span className="font-bold text-luxury-gold text-sm">
                   Rp {Number(selectedTicketOrder.total || selectedTicketOrder.total_bayar || 0).toLocaleString('id-ID')}
                 </span>
               </div>
@@ -439,7 +450,7 @@ const OrderHistoryPage = () => {
 
             <button
               onClick={() => setSelectedTicketOrder(null)}
-              className="w-full py-2.5 rounded-xl bg-primary-container text-on-primary text-xs font-bold hover:bg-primary transition-colors"
+              className="w-full py-2.5 rounded-btn bg-luxury-black text-white text-xs font-semibold hover:bg-primary-hover transition-colors"
             >
               Tutup Tiket
             </button>

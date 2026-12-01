@@ -242,7 +242,7 @@ const EditMenuPage = () => {
                 <button
                   type="button"
                   onClick={handleCancelNewPhoto}
-                  className="absolute top-1.5 right-1.5 p-1 rounded-full bg-inverse-surface/70 text-white hover:bg-error transition-colors"
+                  className="absolute top-1.5 right-1.5 p-1 rounded-btn bg-luxury-black/80 text-white hover:bg-error transition-colors"
                   title="Batalkan Foto Baru"
                 >
                   <X className="w-3.5 h-3.5" />
