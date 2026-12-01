@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabaseClient";
 const CARTS_TABLE = "carts";
 const CART_ITEMS_TABLE = "carts_item";
 const MENUS_TABLE = "menus";
+const USERS_TABLE = "users";
 
 // ==========================================
 // HELPER FUNCTIONS
@@ -16,12 +17,22 @@ const handleError = (error) => {
   }
 };
 
+/**
+ * Mengambil user dari session lokal Supabase terlebih dahulu untuk menghindari
+ * roundtrip HTTP auth.getUser() berulang kali pada setiap aksi keranjang.
+ */
 const getCurrentUser = async () => {
-  const { data, error } = await supabase.auth.getUser();
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  handleError(sessionError);
 
+  if (sessionData?.session?.user) {
+    return sessionData.session.user;
+  }
+
+  const { data, error } = await supabase.auth.getUser();
   handleError(error);
 
-  if (!data.user) {
+  if (!data?.user) {
     throw new Error("Kamu harus login terlebih dahulu.");
   }
 
@@ -48,6 +59,20 @@ const getCartByUserId = async (userId) => {
   handleError(error);
 
   return data;
+};
+
+const ensureCustomerRole = async (userId) => {
+  const { data, error } = await supabase
+    .from(USERS_TABLE)
+    .select("role")
+    .eq("id_user", userId)
+    .maybeSingle();
+
+  if (error) return;
+
+  if (data?.role === "penjual" || data?.role === "seller") {
+    throw new Error("Akun penjual tidak dapat membuat keranjang belanja pelanggan.");
+  }
 };
 
 const getMenuForCart = async (idMenu) => {
@@ -86,25 +111,44 @@ const validateMenuAvailability = (menu, jumlah) => {
   }
 };
 
+const mapCartItem = (item) => {
+  const menu = Array.isArray(item.menus) ? item.menus[0] : item.menus;
+  const harga = Number(menu?.harga || 0);
+  const jumlah = Number(item.jumlah || 0);
+  const stok = Number(menu?.stok || 0);
+  const isAvailable = Boolean(menu?.tersedia) && stok >= jumlah;
+
+  return {
+    ...item,
+    menu,
+    harga_satuan: harga,
+    subtotal: harga * jumlah,
+    is_available: isAvailable,
+  };
+};
+
 // ==========================================
 // 1. GET OR CREATE CART
 // ==========================================
 
-export const getOrCreateCart = async () => {
-  const user = await getCurrentUser();
+export const getOrCreateCart = async (userId = null) => {
+  const targetUserId = userId || (await getCurrentUser()).id;
 
   // Cari cart milik user
-  let cart = await getCartByUserId(user.id);
+  let cart = await getCartByUserId(targetUserId);
 
   if (cart) {
     return cart;
   }
 
+  // Pastikan akun penjual tidak membuat keranjang pelanggan
+  await ensureCustomerRole(targetUserId);
+
   // Buat cart jika belum tersedia
   const { data, error } = await supabase
     .from(CARTS_TABLE)
     .insert({
-      id_user: user.id,
+      id_user: targetUserId,
     })
     .select()
     .single();
@@ -113,11 +157,9 @@ export const getOrCreateCart = async () => {
     return data;
   }
 
-  // Jika terjadi race condition karena cart dibuat
-  // oleh request lain, coba ambil cart yang sudah ada.
+  // Tangani race condition jika cart dibuat bersamaan oleh request lain
   if (error.code === "23505") {
-    cart = await getCartByUserId(user.id);
-
+    cart = await getCartByUserId(targetUserId);
     if (cart) {
       return cart;
     }
@@ -127,13 +169,187 @@ export const getOrCreateCart = async () => {
 };
 
 // ==========================================
-// 2. GET CART
+// 2. GET CART (Single Relational Query)
 // ==========================================
 
-export const getCart = async () => {
-  const cart = await getOrCreateCart();
+export const getCart = async (userId = null) => {
+  const targetUserId = userId || (await getCurrentUser()).id;
 
-  const { data, error } = await supabase
+  // Ambil cart, carts_item, dan menus dalam satu query relasi Supabase
+  const { data: cartWithItems, error } = await supabase
+    .from(CARTS_TABLE)
+    .select(
+      `
+      id_cart,
+      id_user,
+      created_at,
+      updated_at,
+      carts_item (
+        id_cart_item,
+        id_cart,
+        id_menu,
+        jumlah,
+        created_at,
+        updated_at,
+        menus (
+          id_menu,
+          nama_menu,
+          deskripsi,
+          harga,
+          foto,
+          stok,
+          tersedia
+        )
+      )
+    `,
+    )
+    .eq("id_user", targetUserId)
+    .maybeSingle();
+
+  handleError(error);
+
+  if (!cartWithItems) {
+    // Jika belum punya cart, buat baru (khusus pelanggan) dan kembalikan kosong
+    const newCart = await getOrCreateCart(targetUserId);
+    return {
+      cart: newCart,
+      items: [],
+      totalItems: 0,
+      subtotal: 0,
+    };
+  }
+
+  const rawItems = Array.isArray(cartWithItems.carts_item)
+    ? cartWithItems.carts_item
+    : [];
+
+  // Urutkan berdasarkan created_at ascending agar urutan di UI stabil
+  const sortedRaw = [...rawItems].sort(
+    (a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0),
+  );
+
+  const items = sortedRaw.map(mapCartItem);
+  const totalItems = items.reduce((total, item) => total + item.jumlah, 0);
+  const subtotal = items.reduce((total, item) => total + item.subtotal, 0);
+
+  const { carts_item: _ignored, ...cart } = cartWithItems;
+
+  return {
+    cart,
+    items,
+    totalItems,
+    subtotal,
+  };
+};
+
+// ==========================================
+// 3. ADD TO CART (Tanpa refetch getCart ulang)
+// ==========================================
+
+export const addToCart = async (idMenu, jumlah = 1, { cartId = null, userId = null } = {}) => {
+  const quantity = validateQuantity(jumlah);
+
+  // Validasi menu & stok terkini di server
+  const menu = await getMenuForCart(idMenu);
+  validateMenuAvailability(menu, quantity);
+
+  // Gunakan cartId yang sudah diketahui jika tersedia agar hemat query
+  let targetCartId = cartId;
+  if (!targetCartId) {
+    const cart = await getOrCreateCart(userId);
+    targetCartId = cart.id_cart;
+  }
+
+  // Cek apakah menu sudah ada di cart
+  const { data: existingItem, error: findError } = await supabase
+    .from(CART_ITEMS_TABLE)
+    .select("id_cart_item, id_cart, id_menu, jumlah")
+    .eq("id_cart", targetCartId)
+    .eq("id_menu", idMenu)
+    .maybeSingle();
+
+  handleError(findError);
+
+  const newQuantity = existingItem
+    ? Number(existingItem.jumlah) + quantity
+    : quantity;
+
+  validateMenuAvailability(menu, newQuantity);
+
+  let savedRow = null;
+
+  if (existingItem) {
+    const { data, error } = await supabase
+      .from(CART_ITEMS_TABLE)
+      .update({
+        jumlah: newQuantity,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id_cart_item", existingItem.id_cart_item)
+      .eq("id_cart", targetCartId)
+      .select("id_cart_item, id_cart, id_menu, jumlah, created_at, updated_at")
+      .single();
+
+    handleError(error);
+    savedRow = data;
+  } else {
+    const { data, error } = await supabase
+      .from(CART_ITEMS_TABLE)
+      .insert({
+        id_cart: targetCartId,
+        id_menu: idMenu,
+        jumlah: quantity,
+      })
+      .select("id_cart_item, id_cart, id_menu, jumlah, created_at, updated_at")
+      .single();
+
+    if (error?.code === "23505") {
+      // Penanganan race condition apabila 2 request insert menu yang sama bersamaan
+      const { data: latestItem, error: latestError } = await supabase
+        .from(CART_ITEMS_TABLE)
+        .select("id_cart_item, id_cart, id_menu, jumlah")
+        .eq("id_cart", targetCartId)
+        .eq("id_menu", idMenu)
+        .single();
+
+      handleError(latestError);
+
+      const mergedQuantity = Number(latestItem.jumlah) + quantity;
+      validateMenuAvailability(menu, mergedQuantity);
+
+      const { data: updatedData, error: updateError } = await supabase
+        .from(CART_ITEMS_TABLE)
+        .update({
+          jumlah: mergedQuantity,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id_cart_item", latestItem.id_cart_item)
+        .select("id_cart_item, id_cart, id_menu, jumlah, created_at, updated_at")
+        .single();
+
+      handleError(updateError);
+      savedRow = updatedData;
+    } else {
+      handleError(error);
+      savedRow = data;
+    }
+  }
+
+  return {
+    cartId: targetCartId,
+    item: mapCartItem({ ...savedRow, menus: menu }),
+  };
+};
+
+// ==========================================
+// 4. UPDATE CART ITEM (Tanpa refetch getCart ulang)
+// ==========================================
+
+export const updateCartItem = async (idCartItem, jumlah) => {
+  const quantity = validateQuantity(jumlah);
+
+  // Ambil item + informasi menu untuk validasi stok dalam 1 query
+  const { data: item, error } = await supabase
     .from(CART_ITEMS_TABLE)
     .select(
       `
@@ -141,8 +357,6 @@ export const getCart = async () => {
       id_cart,
       id_menu,
       jumlah,
-      created_at,
-      updated_at,
       menus (
         id_menu,
         nama_menu,
@@ -154,139 +368,6 @@ export const getCart = async () => {
       )
     `,
     )
-    .eq("id_cart", cart.id_cart)
-    .order("created_at", { ascending: true });
-
-  handleError(error);
-
-  const items = (data || []).map((item) => {
-    // Relasi many-to-one biasanya menghasilkan object.
-    // Penanganan array disediakan untuk fleksibilitas.
-    const menu = Array.isArray(item.menus) ? item.menus[0] : item.menus;
-
-    const harga = Number(menu?.harga || 0);
-    const jumlah = Number(item.jumlah);
-    const stok = Number(menu?.stok || 0);
-
-    const isAvailable = Boolean(menu?.tersedia) && stok >= jumlah;
-
-    return {
-      ...item,
-      menu,
-      harga_satuan: harga,
-      subtotal: harga * jumlah,
-      is_available: isAvailable,
-    };
-  });
-
-  const totalItems = items.reduce((total, item) => total + item.jumlah, 0);
-
-  const subtotal = items.reduce((total, item) => total + item.subtotal, 0);
-
-  return {
-    cart,
-    items,
-    totalItems,
-    subtotal,
-  };
-};
-
-// ==========================================
-// 3. ADD TO CART
-// ==========================================
-
-export const addToCart = async (idMenu, jumlah = 1) => {
-  const quantity = validateQuantity(jumlah);
-
-  // Validasi menu dan stok
-  const menu = await getMenuForCart(idMenu);
-
-  validateMenuAvailability(menu, quantity);
-
-  // Ambil atau buat cart
-  const cart = await getOrCreateCart();
-
-  // Cek apakah menu sudah ada di cart
-  const { data: existingItem, error: findError } = await supabase
-    .from(CART_ITEMS_TABLE)
-    .select("*")
-    .eq("id_cart", cart.id_cart)
-    .eq("id_menu", idMenu)
-    .maybeSingle();
-
-  handleError(findError);
-
-  const newQuantity = existingItem
-    ? Number(existingItem.jumlah) + quantity
-    : quantity;
-
-  // Validasi stok setelah penambahan
-  validateMenuAvailability(menu, newQuantity);
-
-  if (existingItem) {
-    // Update jumlah jika menu sudah ada
-    const { error } = await supabase
-      .from(CART_ITEMS_TABLE)
-      .update({
-        jumlah: newQuantity,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id_cart_item", existingItem.id_cart_item)
-      .eq("id_cart", cart.id_cart);
-
-    handleError(error);
-  } else {
-    // Insert jika menu belum ada
-    const { error } = await supabase.from(CART_ITEMS_TABLE).insert({
-      id_cart: cart.id_cart,
-      id_menu: idMenu,
-      jumlah: quantity,
-    });
-
-    // Jika request bersamaan memasukkan menu yang sama,
-    // ambil item terbaru dan coba update jumlahnya.
-    if (error?.code === "23505") {
-      const { data: latestItem, error: latestError } = await supabase
-        .from(CART_ITEMS_TABLE)
-        .select("*")
-        .eq("id_cart", cart.id_cart)
-        .eq("id_menu", idMenu)
-        .single();
-
-      handleError(latestError);
-
-      const mergedQuantity = Number(latestItem.jumlah) + quantity;
-
-      validateMenuAvailability(menu, mergedQuantity);
-
-      const { error: updateError } = await supabase
-        .from(CART_ITEMS_TABLE)
-        .update({
-          jumlah: mergedQuantity,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id_cart_item", latestItem.id_cart_item);
-
-      handleError(updateError);
-    } else {
-      handleError(error);
-    }
-  }
-
-  return await getCart();
-};
-
-// ==========================================
-// 4. UPDATE CART ITEM
-// ==========================================
-
-export const updateCartItem = async (idCartItem, jumlah) => {
-  const quantity = validateQuantity(jumlah);
-
-  // Cari item
-  const { data: item, error } = await supabase
-    .from(CART_ITEMS_TABLE)
-    .select("*")
     .eq("id_cart_item", idCartItem)
     .single();
 
@@ -296,28 +377,33 @@ export const updateCartItem = async (idCartItem, jumlah) => {
     throw new Error("Item keranjang tidak ditemukan.");
   }
 
-  // Validasi stok menu
-  const menu = await getMenuForCart(item.id_menu);
+  const menu = Array.isArray(item.menus) ? item.menus[0] : item.menus;
+  if (!menu) {
+    throw new Error("Data menu untuk item keranjang tidak ditemukan.");
+  }
 
   validateMenuAvailability(menu, quantity);
 
-  // Update jumlah
-  const { error: updateError } = await supabase
+  const { data: updatedRow, error: updateError } = await supabase
     .from(CART_ITEMS_TABLE)
     .update({
       jumlah: quantity,
       updated_at: new Date().toISOString(),
     })
     .eq("id_cart_item", idCartItem)
-    .eq("id_cart", item.id_cart);
+    .eq("id_cart", item.id_cart)
+    .select("id_cart_item, id_cart, id_menu, jumlah, created_at, updated_at")
+    .single();
 
   handleError(updateError);
 
-  return await getCart();
+  return {
+    item: mapCartItem({ ...updatedRow, menus: menu }),
+  };
 };
 
 // ==========================================
-// 5. REMOVE CART ITEM
+// 5. REMOVE CART ITEM (Tanpa refetch getCart ulang)
 // ==========================================
 
 export const removeCartItem = async (idCartItem) => {
@@ -328,27 +414,29 @@ export const removeCartItem = async (idCartItem) => {
 
   handleError(error);
 
-  return await getCart();
+  return { deletedId: idCartItem };
 };
 
 // ==========================================
 // 6. CLEAR CART
 // ==========================================
 
-export const clearCart = async () => {
-  const user = await getCurrentUser();
+export const clearCart = async ({ cartId = null, userId = null } = {}) => {
+  let targetCartId = cartId;
 
-  const cart = await getCartByUserId(user.id);
-
-  // Tidak ada cart, tidak perlu melakukan apa pun
-  if (!cart) {
-    return true;
+  if (!targetCartId) {
+    const targetUserId = userId || (await getCurrentUser()).id;
+    const cart = await getCartByUserId(targetUserId);
+    if (!cart) {
+      return true;
+    }
+    targetCartId = cart.id_cart;
   }
 
   const { error } = await supabase
     .from(CART_ITEMS_TABLE)
     .delete()
-    .eq("id_cart", cart.id_cart);
+    .eq("id_cart", targetCartId);
 
   handleError(error);
 

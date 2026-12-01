@@ -28,13 +28,28 @@ export const AppProvider = ({ children }) => {
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
 
-  // Cart state: initialize from localStorage or empty
-  const [cart, setCart] = useState(() => {
-    const saved = localStorage.getItem('kantinkita_cart');
-    return saved ? JSON.parse(saved) : [];
-  });
-
+  // Cart state: Supabase sebagai sumber utama untuk user login; localStorage hanya untuk guest
+  const [cart, setCart] = useState([]);
+  const [cartId, setCartId] = useState(null);
   const [cartLoading, setCartLoading] = useState(false);
+  const [cartError, setCartError] = useState(null);
+  const [pendingCartItems, setPendingCartItems] = useState({});
+
+  const cartRef = useRef(cart);
+  const cartIdRef = useRef(cartId);
+  const activeUserIdRef = useRef(userId);
+  const qtyDebounceTimersRef = useRef({});
+  const latestDesiredQtyRef = useRef({});
+  const lastConfirmedQtyRef = useRef({});
+  const addQueueRef = useRef({});
+
+  useEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
+
+  useEffect(() => {
+    cartIdRef.current = cartId;
+  }, [cartId]);
 
   // Orders state: NEVER initialize from localStorage — always from Supabase per session
   const [orders, setOrders] = useState([]);
@@ -275,109 +290,256 @@ export const AppProvider = ({ children }) => {
   }, [userId, isSeller, fetchOrdersFromDatabase, playNotificationSound]);
 
   // Helper untuk resolusi gambar item cart
-  const resolveCartImage = (foto) => {
+  const resolveCartImage = useCallback((foto) => {
     if (!foto) return "/assets/images/img_04.png";
     if (foto.startsWith("http://") || foto.startsWith("https://") || foto.startsWith("/assets/")) {
       return foto;
     }
     return getMenuImageUrl(foto) || "/assets/images/img_04.png";
-  };
+  }, []);
 
-  // Sinkronisasi data Cart dari cartService (Supabase) jika user login
+  const mapServiceCartItem = useCallback((item) => {
+    const menu = item.menu || {};
+    const price = Number(item.harga_satuan ?? menu.harga ?? 0);
+    const quantity = Number(item.jumlah || 1);
+    const stock = menu.stok !== undefined ? Number(menu.stok) : undefined;
+    return {
+      cartId: item.id_cart_item || `temp-${item.id_menu}`,
+      id_cart_item: item.id_cart_item || null,
+      id_menu: item.id_menu,
+      menuId: item.id_menu,
+      name: menu.nama_menu || item.nama_menu || "Menu",
+      nama_menu: menu.nama_menu || item.nama_menu || "Menu",
+      price,
+      stock,
+      stok: stock,
+      quantity,
+      totalItemPrice: Number(item.subtotal ?? price * quantity),
+      image: resolveCartImage(menu.foto),
+      notes: item.notes || '',
+      is_available: item.is_available ?? true
+    };
+  }, [resolveCartImage]);
+
+  const setItemPending = useCallback((itemKey, isPending) => {
+    setPendingCartItems(prev => {
+      if (isPending) {
+        if (prev[itemKey]) return prev;
+        return { ...prev, [itemKey]: true };
+      }
+      if (!prev[itemKey]) return prev;
+      const next = { ...prev };
+      delete next[itemKey];
+      return next;
+    });
+  }, []);
+
+  // Sinkronisasi data Cart dari cartService (Supabase) untuk user login
   const refreshCartFromBackend = useCallback(async () => {
-    if (!userId) return;
+    const requestUserId = userId;
+    if (!requestUserId || isSeller) {
+      setCart([]);
+      setCartId(null);
+      setCartError(null);
+      setCartLoading(false);
+      return;
+    }
+
     try {
-      setCartLoading(true);
-      const res = await getCartService();
+      setCartError(null);
+      if (cartRef.current.length === 0) {
+        setCartLoading(true);
+      }
+
+      const res = await getCartService(requestUserId);
+      // Cegah race condition jika akun berubah sebelum response tiba
+      if (activeUserIdRef.current !== requestUserId) return;
+
+      if (res?.cart?.id_cart) {
+        setCartId(res.cart.id_cart);
+      }
+
       if (res && Array.isArray(res.items)) {
-        const mappedItems = res.items.map(item => {
-          const menu = item.menu || {};
-          return {
-            cartId: item.id_cart_item || `cart-${item.id_menu}`,
-            id_cart_item: item.id_cart_item,
-            id_menu: item.id_menu,
-            menuId: item.id_menu,
-            name: menu.nama_menu || item.nama_menu || "Menu",
-            nama_menu: menu.nama_menu || item.nama_menu || "Menu",
-            price: Number(item.harga_satuan || menu.harga || 0),
-            quantity: Number(item.jumlah || 1),
-            totalItemPrice: Number(item.subtotal || (Number(item.harga_satuan || menu.harga || 0) * Number(item.jumlah || 1))),
-            image: resolveCartImage(menu.foto),
-            notes: item.notes || '',
-            is_available: item.is_available ?? true
-          };
+        const mappedItems = res.items.map(mapServiceCartItem);
+        mappedItems.forEach((it) => {
+          const key = `menu-${it.id_menu}`;
+          lastConfirmedQtyRef.current[key] = it.quantity;
+          latestDesiredQtyRef.current[key] = it.quantity;
         });
         setCart(mappedItems);
       }
     } catch (err) {
-      console.warn("Gagal refresh cart dari server, menggunakan local cart:", err);
+      if (activeUserIdRef.current !== requestUserId) return;
+      console.error("Gagal memuat keranjang dari Supabase:", err);
+      setCartError(err.message || "Gagal memuat keranjang dari server.");
     } finally {
-      setCartLoading(false);
+      if (activeUserIdRef.current === requestUserId) {
+        setCartLoading(false);
+      }
     }
-  }, [userId]);
+  }, [userId, isSeller, mapServiceCartItem]);
 
   const prevUserIdRef = useRef(userId);
 
   useEffect(() => {
-    // Isolasi session: jika user berganti akun atau logout dari session sebelumnya
-    if (prevUserIdRef.current && prevUserIdRef.current !== userId) {
-      setOrders([]);
-      setCart([]);
-      localStorage.removeItem('kantinkita_cart');
-      localStorage.removeItem('kantinkita_orders');
+    activeUserIdRef.current = userId;
+
+    // Isolasi session: batalkan semua timer debounce & bersihkan state saat user berubah/logout
+    if (prevUserIdRef.current !== userId) {
+      Object.values(qtyDebounceTimersRef.current).forEach(clearTimeout);
+      qtyDebounceTimersRef.current = {};
+      latestDesiredQtyRef.current = {};
+      lastConfirmedQtyRef.current = {};
+      addQueueRef.current = {};
+      setPendingCartItems({});
+      setCartError(null);
+      setCartId(null);
+
+      if (prevUserIdRef.current) {
+        setOrders([]);
+        setCart([]);
+        localStorage.removeItem('kantinkita_cart');
+        localStorage.removeItem('kantinkita_orders');
+      }
     }
     prevUserIdRef.current = userId;
 
     if (userId) {
-      refreshCartFromBackend();
-    }
-  }, [userId, refreshCartFromBackend]);
-
-  // Sync cart to localStorage (acceptable for guest cart UX)
-  useEffect(() => {
-    localStorage.setItem('kantinkita_cart', JSON.stringify(cart));
-  }, [cart]);
-
-  // Cart operations
-  const addToCart = async (menu, quantity = 1, customNotes = '') => {
-    if (!menu) return;
-    const targetMenuId = menu.id_menu || menu.id;
-    const menuName = menu.nama_menu || menu.name || 'Menu';
-    const price = Number(menu.harga || menu.price || 0);
-
-    // Jika user sudah login, panggil cartService
-    if (userId && targetMenuId) {
+      if (isSeller) {
+        setCart([]);
+        setCartId(null);
+      } else {
+        refreshCartFromBackend();
+      }
+    } else {
+      // Guest cart dari localStorage hanya ketika tidak login
       try {
-        await addToCartService(targetMenuId, quantity);
-        await refreshCartFromBackend();
-        showToast(`${menuName} (${quantity}x) ditambahkan ke keranjang!`);
-        return;
-      } catch (err) {
-        console.error("Gagal menambahkan ke keranjang online:", err);
-        showToast(err.message || "Gagal menambahkan ke keranjang.", "error");
-        return;
+        const saved = localStorage.getItem('kantinkita_cart');
+        setCart(saved ? JSON.parse(saved) : []);
+      } catch {
+        setCart([]);
       }
     }
+  }, [userId, isSeller, refreshCartFromBackend]);
 
-    // Fallback: Local Cart untuk guest / offline
-    const cartId = `${targetMenuId || Date.now()}-${Date.now()}`;
+  // Simpan guest cart ke localStorage hanya jika belum login (Supabase adalah sumber utama saat login)
+  useEffect(() => {
+    if (!userId) {
+      localStorage.setItem('kantinkita_cart', JSON.stringify(cart));
+    }
+  }, [cart, userId]);
+
+  // Cart operations (Optimistic UI + Supabase Persistence)
+  const addToCart = async (menu, quantity = 1, customNotes = '') => {
+    if (!menu) return false;
+
+    if (isSeller) {
+      showToast("Akun penjual tidak dapat membuat keranjang belanja.", "error");
+      return false;
+    }
+
+    const targetMenuId = menu.id_menu || menu.id;
+    const menuName = menu.nama_menu || menu.name || 'Menu';
+    const price = Number(menu.harga ?? menu.price ?? 0);
+    const rawStock = menu.stok ?? menu.stock;
+    const menuStock = rawStock !== undefined && rawStock !== null ? Number(rawStock) : undefined;
+    const isMenuAvailable = menu.tersedia ?? menu.available ?? true;
+
+    if (!isMenuAvailable || (menuStock !== undefined && menuStock <= 0)) {
+      showToast(`${menuName} sedang tidak tersedia.`, "error");
+      return false;
+    }
+
+    const existingInCart = cartRef.current.find(
+      (item) => (item.menuId === targetMenuId || item.id_menu === targetMenuId) && (!userId ? item.notes === customNotes : true)
+    );
+    const currentQty = existingInCart ? Number(existingInCart.quantity || 0) : 0;
+    const projectedQty = currentQty + quantity;
+
+    if (menuStock !== undefined && projectedQty > menuStock) {
+      showToast(`Stok ${menuName} hanya tersisa ${menuStock}.`, "error");
+      return false;
+    }
+
+    // Mode Guest (belum login): Local state saja
+    if (!userId || !targetMenuId) {
+      const guestCartId = `${targetMenuId || Date.now()}-${Date.now()}`;
+      setCart(prev => {
+        const idx = prev.findIndex(item => (item.menuId === targetMenuId || item.id_menu === targetMenuId) && item.notes === customNotes);
+        if (idx > -1) {
+          const updated = [...prev];
+          const nextQty = updated[idx].quantity + quantity;
+          updated[idx] = {
+            ...updated[idx],
+            quantity: nextQty,
+            totalItemPrice: updated[idx].price * nextQty,
+          };
+          return updated;
+        }
+        return [
+          ...prev,
+          {
+            cartId: guestCartId,
+            menuId: targetMenuId,
+            id_menu: targetMenuId,
+            name: menuName,
+            nama_menu: menuName,
+            price,
+            stock: menuStock,
+            stok: menuStock,
+            quantity,
+            totalItemPrice: price * quantity,
+            image: resolveCartImage(menu.foto || menu.image),
+            notes: customNotes,
+            is_available: true
+          }
+        ];
+      });
+      showToast(`${menuName} (${quantity}x) ditambahkan ke keranjang!`);
+      return true;
+    }
+
+    // Mode Login: Optimistic UI + Antrean Serialisasi ke Supabase
+    const requestUserId = userId;
+    const itemKey = `menu-${targetMenuId}`;
+    const optimisticTempId = `temp-${targetMenuId}`;
+
+    if (lastConfirmedQtyRef.current[itemKey] === undefined) {
+      lastConfirmedQtyRef.current[itemKey] = currentQty;
+    }
+    latestDesiredQtyRef.current[itemKey] = projectedQty;
+
+    // Batalkan debounce update qty jika user baru saja menekan "Tambah ke Keranjang" lagi
+    if (qtyDebounceTimersRef.current[itemKey]) {
+      clearTimeout(qtyDebounceTimersRef.current[itemKey]);
+      delete qtyDebounceTimersRef.current[itemKey];
+    }
+
+    // 1. Update UI secara instan (Optimistic)
     setCart(prev => {
-      const existingIdx = prev.findIndex(item => (item.menuId === targetMenuId || item.id_menu === targetMenuId) && (item.notes === customNotes));
-      if (existingIdx > -1) {
+      const idx = prev.findIndex(it => it.id_menu === targetMenuId || it.menuId === targetMenuId);
+      if (idx > -1) {
         const updated = [...prev];
-        updated[existingIdx].quantity += quantity;
-        updated[existingIdx].totalItemPrice = updated[existingIdx].price * updated[existingIdx].quantity;
+        const nextQty = updated[idx].quantity + quantity;
+        updated[idx] = {
+          ...updated[idx],
+          quantity: nextQty,
+          totalItemPrice: updated[idx].price * nextQty,
+        };
         return updated;
       }
       return [
         ...prev,
         {
-          cartId,
-          menuId: targetMenuId,
+          cartId: optimisticTempId,
+          id_cart_item: null,
           id_menu: targetMenuId,
+          menuId: targetMenuId,
           name: menuName,
           nama_menu: menuName,
-          price: price,
+          price,
+          stock: menuStock,
+          stok: menuStock,
           quantity,
           totalItemPrice: price * quantity,
           image: resolveCartImage(menu.foto || menu.image),
@@ -387,38 +549,106 @@ export const AppProvider = ({ children }) => {
       ];
     });
 
+    setItemPending(itemKey, true);
     showToast(`${menuName} (${quantity}x) ditambahkan ke keranjang!`);
+
+    // 2. Serialisasi request per menu agar klik cepat beruntun tidak menimbulkan race condition/duplikasi
+    const prevPromise = addQueueRef.current[targetMenuId] || Promise.resolve();
+    const taskPromise = prevPromise
+      .catch(() => {}) // Jangan blokir antrean jika task sebelumnya error
+      .then(async () => {
+        if (activeUserIdRef.current !== requestUserId) return false;
+
+        try {
+          const res = await addToCartService(targetMenuId, quantity, {
+            cartId: cartIdRef.current,
+            userId: requestUserId,
+          });
+
+          if (activeUserIdRef.current !== requestUserId) return false;
+
+          if (res?.cartId) {
+            setCartId(res.cartId);
+            cartIdRef.current = res.cartId;
+          }
+
+          if (res?.item) {
+            const mapped = mapServiceCartItem(res.item);
+            lastConfirmedQtyRef.current[itemKey] = mapped.quantity;
+
+            // Sinkronkan id_cart_item & metadata DB tanpa menimpa qty yang lebih baru
+            setCart(prev => {
+              const idx = prev.findIndex(it => it.id_menu === targetMenuId || it.menuId === targetMenuId);
+              if (idx === -1) return prev;
+              const updated = [...prev];
+              const currentUiQty = updated[idx].quantity;
+              updated[idx] = {
+                ...mapped,
+                quantity: currentUiQty,
+                totalItemPrice: mapped.price * currentUiQty,
+                is_available: (mapped.stock === undefined || mapped.stock >= currentUiQty) && (mapped.is_available !== false),
+                notes: updated[idx].notes || customNotes
+              };
+              return updated;
+            });
+          }
+          return true;
+        } catch (err) {
+          if (activeUserIdRef.current !== requestUserId) return false;
+          console.error("Gagal menambahkan ke keranjang online:", err);
+
+          // Rollback selisih quantity yang gagal disimpan
+          setCart(prev => {
+            const idx = prev.findIndex(it => it.id_menu === targetMenuId || it.menuId === targetMenuId);
+            if (idx === -1) return prev;
+            const rolledQty = prev[idx].quantity - quantity;
+            if (rolledQty <= 0) {
+              delete latestDesiredQtyRef.current[itemKey];
+              delete lastConfirmedQtyRef.current[itemKey];
+              return prev.filter((_, i) => i !== idx);
+            }
+            latestDesiredQtyRef.current[itemKey] = rolledQty;
+            const updated = [...prev];
+            updated[idx] = {
+              ...updated[idx],
+              quantity: rolledQty,
+              totalItemPrice: updated[idx].price * rolledQty,
+            };
+            return updated;
+          });
+
+          showToast(err.message || "Gagal menambahkan ke keranjang.", "error");
+          return false;
+        } finally {
+          if (activeUserIdRef.current === requestUserId && addQueueRef.current[targetMenuId] === taskPromise) {
+            setItemPending(itemKey, false);
+          }
+        }
+      });
+
+    addQueueRef.current[targetMenuId] = taskPromise;
+    return taskPromise;
   };
 
-  const updateCartQty = async (cartId, delta) => {
-    const item = cart.find(i => i.cartId === cartId || i.id_cart_item === cartId);
-    if (!item) return;
+  const updateCartQty = async (targetCartId, delta) => {
+    const item = cartRef.current.find(i => i.cartId === targetCartId || i.id_cart_item === targetCartId);
+    if (!item) return false;
 
-    const newQty = item.quantity + delta;
+    const newQty = Number(item.quantity) + delta;
 
-    // Jika user sudah login dan item memiliki id_cart_item
-    if (userId && item.id_cart_item) {
-      try {
-        if (newQty <= 0) {
-          await removeCartItemService(item.id_cart_item);
-          showToast("Item dihapus dari keranjang", "info");
-        } else {
-          await updateCartItemService(item.id_cart_item, newQty);
-        }
-        await refreshCartFromBackend();
-        return;
-      } catch (err) {
-        console.error("Gagal update cart item online:", err);
-        showToast(err.message || "Gagal mengubah jumlah item.", "error");
-        return;
-      }
+    // Cegah jumlah menjadi 0 atau negatif via tombol '-' (gunakan tombol hapus untuk menghapus)
+    if (newQty < 1) return false;
+
+    // Validasi batas stok di frontend sebelum optimistic update
+    if (delta > 0 && item.stock !== undefined && newQty > item.stock) {
+      showToast(`Stok ${item.name} hanya tersisa ${item.stock}.`, "error");
+      return false;
     }
 
-    // Fallback: Local State Update
-    setCart(prev => {
-      return prev.map(it => {
-        if (it.cartId === cartId || it.id_cart_item === cartId) {
-          if (newQty <= 0) return null;
+    // Mode Guest: Local State Update
+    if (!userId) {
+      setCart(prev => prev.map(it => {
+        if (it.cartId === targetCartId || it.id_cart_item === targetCartId) {
           return {
             ...it,
             quantity: newQty,
@@ -426,43 +656,204 @@ export const AppProvider = ({ children }) => {
           };
         }
         return it;
-      }).filter(Boolean);
-    });
+      }));
+      return true;
+    }
+
+    // Mode Login: Optimistic UI + Debounce 400ms
+    const requestUserId = userId;
+    const menuId = item.id_menu || item.menuId;
+    const itemKey = `menu-${menuId}`;
+
+    if (lastConfirmedQtyRef.current[itemKey] === undefined) {
+      lastConfirmedQtyRef.current[itemKey] = Number(item.quantity);
+    }
+    latestDesiredQtyRef.current[itemKey] = newQty;
+
+    // 1. Update UI langsung (0ms delay)
+    setCart(prev => prev.map(it => {
+      if (it.cartId === targetCartId || it.id_cart_item === targetCartId || (it.id_menu && it.id_menu === menuId)) {
+        return {
+          ...it,
+          quantity: newQty,
+          totalItemPrice: it.price * newQty,
+          is_available: it.stock === undefined ? it.is_available : it.stock >= newQty
+        };
+      }
+      return it;
+    }));
+
+    setItemPending(itemKey, true);
+
+    // 2. Debounce request penyimpanan ke Supabase (400ms)
+    if (qtyDebounceTimersRef.current[itemKey]) {
+      clearTimeout(qtyDebounceTimersRef.current[itemKey]);
+    }
+
+    qtyDebounceTimersRef.current[itemKey] = setTimeout(async () => {
+      delete qtyDebounceTimersRef.current[itemKey];
+
+      // Tunggu jika masih ada antrean addToCart untuk menu ini (agar id_cart_item asli sudah didapat)
+      if (addQueueRef.current[menuId]) {
+        try {
+          await addQueueRef.current[menuId];
+        } catch {
+          // Abaikan error task sebelumnya
+        }
+      }
+
+      if (activeUserIdRef.current !== requestUserId) return;
+
+      const latestItem = cartRef.current.find(it => it.id_menu === menuId || it.cartId === targetCartId || it.id_cart_item === targetCartId);
+      const desiredQty = latestDesiredQtyRef.current[itemKey];
+
+      if (!latestItem || !latestItem.id_cart_item || !desiredQty) {
+        setItemPending(itemKey, false);
+        return;
+      }
+
+      try {
+        const res = await updateCartItemService(latestItem.id_cart_item, desiredQty);
+        if (activeUserIdRef.current !== requestUserId) return;
+
+        lastConfirmedQtyRef.current[itemKey] = desiredQty;
+
+        // Hanya perbarui metadata & matikan indikator pending jika belum ada klik lebih baru
+        if (latestDesiredQtyRef.current[itemKey] === desiredQty) {
+          setItemPending(itemKey, false);
+          if (res?.item) {
+            const mapped = mapServiceCartItem(res.item);
+            setCart(prev => prev.map(it => it.id_menu === menuId ? { ...mapped, notes: it.notes } : it));
+          }
+        }
+      } catch (err) {
+        if (activeUserIdRef.current !== requestUserId) return;
+        console.error("Gagal update cart item online:", err);
+
+        // Hanya rollback jika belum ada perubahan user yang lebih baru selama request berlangsung
+        if (latestDesiredQtyRef.current[itemKey] === desiredQty) {
+          const rollbackQty = lastConfirmedQtyRef.current[itemKey] ?? 1;
+          latestDesiredQtyRef.current[itemKey] = rollbackQty;
+          setCart(prev => prev.map(it => {
+            if (it.id_menu === menuId) {
+              return {
+                ...it,
+                quantity: rollbackQty,
+                totalItemPrice: it.price * rollbackQty,
+              };
+            }
+            return it;
+          }));
+          setItemPending(itemKey, false);
+          showToast(err.message || "Gagal mengubah jumlah item.", "error");
+        }
+      }
+    }, 400);
+
+    return true;
   };
 
-  const removeFromCart = async (cartId) => {
-    const item = cart.find(i => i.cartId === cartId || i.id_cart_item === cartId);
+  const removeFromCart = async (targetCartId) => {
+    const itemIndex = cartRef.current.findIndex(i => i.cartId === targetCartId || i.id_cart_item === targetCartId);
+    if (itemIndex === -1) return false;
+    const item = cartRef.current[itemIndex];
+    const menuId = item.id_menu || item.menuId;
+    const itemKey = `menu-${menuId}`;
 
-    if (userId && item?.id_cart_item) {
+    // Batalkan timer debounce yang tertunda untuk item ini
+    if (qtyDebounceTimersRef.current[itemKey]) {
+      clearTimeout(qtyDebounceTimersRef.current[itemKey]);
+      delete qtyDebounceTimersRef.current[itemKey];
+    }
+    delete latestDesiredQtyRef.current[itemKey];
+    setItemPending(itemKey, false);
+
+    // 1. Optimistic UI: langsung hilangkan item dari tampilan
+    setCart(prev => prev.filter(it => it.cartId !== targetCartId && it.id_cart_item !== targetCartId && it.id_menu !== menuId));
+
+    if (!userId) {
+      showToast("Item dihapus dari keranjang", "info");
+      return true;
+    }
+
+    const requestUserId = userId;
+
+    // Pastikan antrean addToCart selesai jika item baru ditambahkan sebelum langsung dihapus
+    let targetIdCartItem = item.id_cart_item;
+    if (!targetIdCartItem && addQueueRef.current[menuId]) {
       try {
-        await removeCartItemService(item.id_cart_item);
-        await refreshCartFromBackend();
-        showToast("Item dihapus dari keranjang", "info");
-        return;
-      } catch (err) {
-        console.error("Gagal hapus item online:", err);
-        showToast(err.message || "Gagal menghapus item.", "error");
-        return;
+        await addQueueRef.current[menuId];
+        // Tidak ada di state lagi karena sudah dihapus optimistically; jika sempat masuk, refresh saja atau cari
+      } catch {
+        // Jika add memang gagal, item sudah tidak ada di DB
+        return true;
       }
     }
 
-    setCart(prev => prev.filter(item => item.cartId !== cartId && item.id_cart_item !== cartId));
-    showToast("Item dihapus dari keranjang", "info");
+    if (!targetIdCartItem) {
+      showToast("Item dihapus dari keranjang", "info");
+      return true;
+    }
+
+    try {
+      await removeCartItemService(targetIdCartItem);
+      if (activeUserIdRef.current !== requestUserId) return false;
+      delete lastConfirmedQtyRef.current[itemKey];
+      showToast("Item dihapus dari keranjang", "info");
+      return true;
+    } catch (err) {
+      if (activeUserIdRef.current !== requestUserId) return false;
+      console.error("Gagal hapus item online:", err);
+
+      // Rollback: kembalikan item ke posisi semula
+      setCart(prev => {
+        if (prev.some(it => it.id_cart_item === targetIdCartItem || it.id_menu === menuId)) {
+          return prev;
+        }
+        const next = [...prev];
+        next.splice(Math.min(itemIndex, next.length), 0, item);
+        return next;
+      });
+      lastConfirmedQtyRef.current[itemKey] = item.quantity;
+      latestDesiredQtyRef.current[itemKey] = item.quantity;
+      showToast(err.message || "Gagal menghapus item.", "error");
+      return false;
+    }
   };
 
   const clearCart = async () => {
-    if (userId) {
-      try {
-        await clearCartService();
-      } catch (err) {
-        console.warn("Gagal clear cart online:", err);
-      }
+    Object.values(qtyDebounceTimersRef.current).forEach(clearTimeout);
+    qtyDebounceTimersRef.current = {};
+    latestDesiredQtyRef.current = {};
+    lastConfirmedQtyRef.current = {};
+    setPendingCartItems({});
+
+    if (!userId) {
+      setCart([]);
+      return true;
     }
+
+    const requestUserId = userId;
+    const previousCart = [...cartRef.current];
+
+    // Optimistic UI: kosongkan tampilan
     setCart([]);
+
+    try {
+      await clearCartService({ cartId: cartIdRef.current, userId: requestUserId });
+      return true;
+    } catch (err) {
+      if (activeUserIdRef.current !== requestUserId) return false;
+      console.error("Gagal clear cart online:", err);
+      // Rollback jika gagal menghapus di database
+      setCart(previousCart);
+      showToast(err.message || "Gagal mengosongkan keranjang.", "error");
+      return false;
+    }
   };
 
-  const cartSubtotal = cart.reduce((sum, item) => sum + (item.totalItemPrice || item.price * item.quantity), 0);
-  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const cartSubtotal = cart.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 0)), 0);
+  const cartCount = cart.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
 
   // Seller Menu operations
   const addMenu = (newMenuData) => {
@@ -585,14 +976,20 @@ export const AppProvider = ({ children }) => {
       fetchCategories,
       refreshCategories: fetchCategories,
       cart,
+      cartId,
+      items: cart,
       cartLoading,
+      cartError,
+      pendingCartItems,
       refreshCartFromBackend,
       addToCart,
       updateCartQty,
       removeFromCart,
       clearCart,
       cartSubtotal,
+      subtotal: cartSubtotal,
       cartCount,
+      totalItems: cartCount,
       orders,
       setOrders,
       fetchOrdersFromDatabase,

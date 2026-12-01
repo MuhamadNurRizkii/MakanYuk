@@ -15,7 +15,9 @@ import {
   ChevronRight,
   ShieldCheck,
   Loader2,
-  AlertTriangle
+  AlertTriangle,
+  RefreshCw,
+  AlertCircle
 } from 'lucide-react';
 
 const CartPage = () => {
@@ -23,7 +25,10 @@ const CartPage = () => {
   const { session } = useAuth();
   const { 
     cart, 
-    cartLoading, 
+    cartLoading,
+    cartError,
+    pendingCartItems,
+    refreshCartFromBackend,
     updateCartQty, 
     removeFromCart, 
     clearCart, 
@@ -34,32 +39,23 @@ const CartPage = () => {
 
   const [pickupSlot, setPickupSlot] = useState(PICKUP_TIME_SLOTS[1] || "Istirahat Siang (12:00 - 12:45)");
   const [notes, setNotes] = useState("");
-  const [isUpdatingId, setIsUpdatingId] = useState(null);
 
   const totalPayment = cartSubtotal;
 
-  const handleUpdateQty = async (cartId, delta) => {
-    setIsUpdatingId(cartId);
-    try {
-      await updateCartQty(cartId, delta);
-    } finally {
-      setIsUpdatingId(null);
-    }
+  const handleUpdateQty = (cartId, delta) => {
+    updateCartQty(cartId, delta);
   };
 
-  const handleRemoveItem = async (cartId) => {
-    setIsUpdatingId(cartId);
-    try {
-      await removeFromCart(cartId);
-    } finally {
-      setIsUpdatingId(null);
-    }
+  const handleRemoveItem = (cartId) => {
+    removeFromCart(cartId);
   };
 
   const handleClearCart = async () => {
     if (window.confirm("Kosongkan semua item di keranjang?")) {
-      await clearCart();
-      showToast("Keranjang telah dikosongkan.", "info");
+      const ok = await clearCart();
+      if (ok) {
+        showToast("Keranjang telah dikosongkan.", "info");
+      }
     }
   };
 
@@ -79,6 +75,28 @@ const CartPage = () => {
         <Loader2 className="w-10 h-10 text-primary animate-spin mx-auto mb-3" />
         <h2 className="text-base font-bold text-on-surface">Memuat Keranjang...</h2>
         <p className="text-xs text-on-surface-variant mt-1">Mengambil data keranjang dari server.</p>
+      </div>
+    );
+  }
+
+  if (cartError && cart.length === 0) {
+    return (
+      <div className="max-w-[800px] mx-auto px-4 py-16 text-center">
+        <div className="w-16 h-16 mx-auto rounded-2xl bg-error-container text-error flex items-center justify-center mb-4">
+          <AlertCircle className="w-8 h-8" />
+        </div>
+        <h1 className="text-xl font-bold text-on-surface font-headline-md">Gagal Memuat Keranjang</h1>
+        <p className="text-xs text-on-surface-variant max-w-md mx-auto mt-2 leading-relaxed">
+          {cartError}
+        </p>
+        <button
+          type="button"
+          onClick={refreshCartFromBackend}
+          className="inline-flex items-center gap-2 mt-6 px-5 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-xs shadow-sm hover:bg-primary-hover transition-colors"
+        >
+          <RefreshCw className="w-4 h-4" />
+          <span>Coba Lagi</span>
+        </button>
       </div>
     );
   }
@@ -163,8 +181,11 @@ const CartPage = () => {
           <div className="flex flex-col gap-3">
             {cart.map((item) => {
               const currentId = item.id_cart_item || item.cartId;
-              const isItemBusy = isUpdatingId === currentId;
+              const itemKey = `menu-${item.id_menu}`;
+              const isItemSyncing = Boolean(pendingCartItems?.[itemKey]);
               const isUnavailable = item.is_available === false;
+              const isMinQty = Number(item.quantity) <= 1;
+              const isMaxStock = item.stock !== undefined && Number(item.quantity) >= Number(item.stock);
 
               return (
                 <div
@@ -188,6 +209,12 @@ const CartPage = () => {
                             Stok Habis / Kurang
                           </span>
                         )}
+                        {isItemSyncing && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-on-surface-variant shrink-0">
+                            <Loader2 className="w-3 h-3 animate-spin text-primary" />
+                            <span>Menyimpan</span>
+                          </span>
+                        )}
                       </div>
                       {item.notes && (
                         <p className="text-xs text-on-surface-variant line-clamp-1 mt-0.5">
@@ -196,31 +223,38 @@ const CartPage = () => {
                       )}
                       <span className="text-xs font-bold text-secondary mt-1">
                         Rp {Number(item.price || 0).toLocaleString('id-ID')} / porsi
+                        {item.stock !== undefined && (
+                          <span className="text-[11px] font-normal text-on-surface-variant ml-1.5">
+                            (Stok: {item.stock})
+                          </span>
+                        )}
                       </span>
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between w-full sm:w-auto gap-4 pt-2 sm:pt-0 border-t sm:border-0 border-surface-container">
-                    {/* Quantity Stepper */}
+                    {/* Quantity Stepper — Optimistic UI, selalu responsif */}
                     <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-surface-container">
                       <button
                         type="button"
-                        disabled={isItemBusy}
+                        disabled={isMinQty}
                         onClick={() => handleUpdateQty(currentId, -1)}
-                        className="w-6 h-6 rounded-lg bg-surface-container-lowest flex items-center justify-center text-on-surface hover:bg-surface-container-high font-bold disabled:opacity-50"
+                        className="w-6 h-6 rounded-lg bg-surface-container-lowest flex items-center justify-center text-on-surface hover:bg-surface-container-high font-bold disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition-transform"
+                        title={isMinQty ? "Minimal 1 porsi" : "Kurangi jumlah"}
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
 
-                      <span className="text-xs font-bold w-6 text-center">
-                        {isItemBusy ? <Loader2 className="w-3 h-3 animate-spin mx-auto text-primary" /> : item.quantity}
+                      <span className="text-xs font-bold w-6 text-center select-none">
+                        {item.quantity}
                       </span>
 
                       <button
                         type="button"
-                        disabled={isItemBusy}
+                        disabled={isMaxStock}
                         onClick={() => handleUpdateQty(currentId, 1)}
-                        className="w-6 h-6 rounded-lg bg-surface-container-lowest flex items-center justify-center text-on-surface hover:bg-surface-container-high font-bold disabled:opacity-50"
+                        className="w-6 h-6 rounded-lg bg-surface-container-lowest flex items-center justify-center text-on-surface hover:bg-surface-container-high font-bold disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition-transform"
+                        title={isMaxStock ? "Mencapai batas stok" : "Tambah jumlah"}
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
@@ -234,9 +268,8 @@ const CartPage = () => {
                     {/* Delete button */}
                     <button
                       type="button"
-                      disabled={isItemBusy}
                       onClick={() => handleRemoveItem(currentId)}
-                      className="p-1.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-error-container/20 transition-colors disabled:opacity-50"
+                      className="p-1.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-error-container/20 transition-colors active:scale-95"
                       title="Hapus Item"
                     >
                       <Trash2 className="w-4 h-4" />
