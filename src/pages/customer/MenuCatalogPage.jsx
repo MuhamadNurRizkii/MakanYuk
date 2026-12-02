@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { getMenuImageUrl } from '../../services/menuService';
 import { BRAND_CONFIG } from '../../config/brand';
+import { supabase } from '../../lib/supabaseClient';
 import { 
   Search, 
   Plus, 
@@ -15,12 +16,77 @@ import {
   RefreshCw
 } from 'lucide-react';
 
+// Komponen rating dibuat di file ini agar tidak perlu menambah file lain.
+const MenuRatingBadge = ({ summary }) => {
+  if (!summary || summary.total === 0) {
+    return (
+      <div className="mt-2 flex items-center gap-1.5 text-[11px] text-luxury-gray">
+        <span className="text-base leading-none text-luxury-gold">☆</span>
+        <span>Belum ada rating</span>
+      </div>
+    );
+  }
+
+  const roundedRating = Math.round(Number(summary.average) || 0);
+
+  return (
+    <div className="mt-2 flex items-center gap-1.5" aria-label={`Rating ${summary.average} dari 5, ${summary.total} ulasan`}>
+      <span className="text-[13px] leading-none tracking-[1px] text-luxury-gold">
+        {'★'.repeat(roundedRating)}{'☆'.repeat(5 - roundedRating)}
+      </span>
+      <span className="text-[11px] font-bold text-luxury-black">
+        {Number(summary.average).toFixed(1)}
+      </span>
+      <span className="text-[10px] text-luxury-gray-dark">
+        ({summary.total} ulasan)
+      </span>
+    </div>
+  );
+};
+
 const MenuCatalogPage = () => {
   const { menus, menusLoading, menusError, fetchMenus, categories, addToCart, cartCount, cartSubtotal } = useApp();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortBy, setSortBy] = useState('rekomendasi');
+  const [ratingSummaries, setRatingSummaries] = useState({});
+
+  useEffect(() => {
+    let active = true;
+
+    const loadRatingSummaries = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('reviews')
+          .select('id_menu, rating');
+
+        if (error) throw error;
+
+        const summaries = {};
+        (data || []).forEach((review) => {
+          const menuId = String(review.id_menu);
+          if (!summaries[menuId]) {
+            summaries[menuId] = { total: 0, sum: 0, average: 0 };
+          }
+          summaries[menuId].total += 1;
+          summaries[menuId].sum += Number(review.rating || 0);
+        });
+
+        Object.keys(summaries).forEach((menuId) => {
+          const item = summaries[menuId];
+          item.average = Math.round((item.sum / item.total) * 10) / 10;
+        });
+
+        if (active) setRatingSummaries(summaries);
+      } catch (error) {
+        console.error('Gagal memuat rating menu:', error);
+      }
+    };
+
+    loadRatingSummaries();
+    return () => { active = false; };
+  }, []);
 
   const categoryTabs = useMemo(() => {
     const list = [{ id: 'all', label: 'Semua Menu' }];
@@ -229,6 +295,7 @@ const MenuCatalogPage = () => {
                     <p className="text-xs text-luxury-gray-dark line-clamp-2 mt-1 leading-relaxed">
                       {item.deskripsi || item.description}
                     </p>
+                    <MenuRatingBadge summary={ratingSummaries[String(item.id_menu || item.id)]} />
                   </div>
 
                   <div className="flex items-center justify-between pt-3 border-t border-outline-variant/60">

@@ -4,6 +4,8 @@ import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/authContext';
 import { getCustomerOrders, formatOrderStatus, formatPaymentStatus } from '../../services/orderService';
 import { getMenuImageUrl } from '../../services/menuService';
+import { getMyReviews, createReview } from '../../services/reviewService';
+import StarRating from '../../components/StarRating';
 import { BRAND_CONFIG } from '../../config/brand';
 import { 
   Clock, 
@@ -15,7 +17,8 @@ import {
   X,
   AlertCircle,
   RefreshCw,
-  LogIn
+  LogIn,
+  Star
 } from 'lucide-react';
 
 const OrderHistoryPage = () => {
@@ -29,6 +32,25 @@ const OrderHistoryPage = () => {
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("Semua");
   const [selectedTicketOrder, setSelectedTicketOrder] = useState(null);
+
+  // Rating & Ulasan (fitur baru)
+  const [reviewedKeys, setReviewedKeys] = useState(new Set());
+  const [reviewTarget, setReviewTarget] = useState(null); // { order, item }
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+
+  const reviewKey = (idOrder, idMenu) => `${idOrder}_${idMenu}`;
+
+  const loadMyReviews = useCallback(async () => {
+    if (!userId) return;
+    try {
+      const myReviews = await getMyReviews();
+      setReviewedKeys(new Set(myReviews.map(r => reviewKey(r.id_order, r.id_menu))));
+    } catch (err) {
+      console.warn("Gagal memuat status ulasan:", err);
+    }
+  }, [userId]);
 
   const tabs = [
     { id: "Semua", label: "Semua Pesanan" },
@@ -115,6 +137,45 @@ const OrderHistoryPage = () => {
   useEffect(() => {
     fetchMyOrders();
   }, [fetchMyOrders]);
+
+  useEffect(() => {
+    loadMyReviews();
+  }, [loadMyReviews]);
+
+  const openReviewModal = (order, item) => {
+    setReviewTarget({ order, item });
+    setReviewRating(0);
+    setReviewComment("");
+  };
+
+  const closeReviewModal = () => {
+    if (reviewSubmitting) return;
+    setReviewTarget(null);
+  };
+
+  const handleSubmitReview = async () => {
+    if (!reviewTarget || reviewRating < 1) return;
+
+    setReviewSubmitting(true);
+    try {
+      await createReview({
+        idMenu: reviewTarget.item.menuId || reviewTarget.item.id,
+        idOrder: reviewTarget.order.id_order,
+        rating: reviewRating,
+        komentar: reviewComment,
+      });
+
+      setReviewedKeys(prev => new Set(prev).add(
+        reviewKey(reviewTarget.order.id_order, reviewTarget.item.menuId || reviewTarget.item.id)
+      ));
+      showToast?.("Terima kasih atas ulasanmu!", "success");
+      setReviewTarget(null);
+    } catch (err) {
+      showToast?.(err.message || "Gagal mengirim ulasan.", "error");
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
 
   const filteredOrders = orders.filter(order => {
     const s = String(order.status || order.status_pesanan || '').toLowerCase();
@@ -346,9 +407,28 @@ const OrderHistoryPage = () => {
                         </div>
                       </div>
 
-                      <span className="font-bold text-sm text-luxury-black shrink-0">
-                        Rp {((item.price || item.harga || 0) * item.quantity).toLocaleString('id-ID')}
-                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="font-bold text-sm text-luxury-black">
+                          Rp {((item.price || item.harga || 0) * item.quantity).toLocaleString('id-ID')}
+                        </span>
+
+                        {isDone && (
+                          reviewedKeys.has(reviewKey(order.id_order, item.menuId || item.id)) ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-badge bg-success-container text-on-success-container text-[10px] font-semibold">
+                              <Star className="w-3 h-3 fill-current" />
+                              Diulas
+                            </span>
+                          ) : (
+                            <button
+                              onClick={() => openReviewModal(order, item)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-badge border border-luxury-gold text-luxury-black text-[10px] font-semibold hover:bg-luxury-gold hover:text-luxury-black transition-colors"
+                            >
+                              <Star className="w-3 h-3" />
+                              Beri Ulasan
+                            </button>
+                          )
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -453,6 +533,63 @@ const OrderHistoryPage = () => {
               className="w-full py-2.5 rounded-btn bg-luxury-black text-white text-xs font-semibold hover:bg-primary-hover transition-colors"
             >
               Tutup Tiket
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Beri Ulasan (fitur baru) */}
+      {reviewTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-luxury-black/70 backdrop-blur-sm" onClick={closeReviewModal}></div>
+          <div className="relative w-full max-w-sm rounded-card bg-white p-6 shadow-elevated border border-outline-variant flex flex-col gap-4 z-10">
+            <button
+              onClick={closeReviewModal}
+              className="absolute right-4 top-4 p-1.5 rounded-btn text-luxury-gray hover:text-luxury-black hover:bg-luxury-gray-light"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-3 pr-6">
+              <img
+                src={reviewTarget.item.image || "/assets/images/img_04.png"}
+                alt={reviewTarget.item.name}
+                className="w-14 h-14 rounded-btn object-cover border border-outline-variant"
+              />
+              <div className="flex flex-col min-w-0">
+                <span className="text-[11px] uppercase font-bold text-luxury-gold tracking-wider">
+                  Beri Ulasan
+                </span>
+                <span className="text-sm font-bold text-luxury-black truncate">
+                  {reviewTarget.item.name}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-col items-center gap-2 py-2">
+              <span className="text-xs text-luxury-gray-dark">Bagaimana rasanya?</span>
+              <StarRating
+                rating={reviewRating}
+                size={32}
+                interactive
+                onChange={setReviewRating}
+              />
+            </div>
+
+            <textarea
+              value={reviewComment}
+              onChange={(e) => setReviewComment(e.target.value)}
+              placeholder="Ceritakan pengalamanmu (opsional)..."
+              rows={3}
+              className="w-full px-3.5 py-2.5 rounded-btn border border-outline-variant text-sm text-luxury-black placeholder:text-luxury-gray focus:outline-none focus:border-luxury-gold resize-none"
+            />
+
+            <button
+              onClick={handleSubmitReview}
+              disabled={reviewRating < 1 || reviewSubmitting}
+              className="w-full py-2.5 rounded-btn bg-luxury-gold text-luxury-black text-xs font-bold hover:bg-luxury-gold-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {reviewSubmitting ? "Mengirim..." : "Kirim Ulasan"}
             </button>
           </div>
         </div>

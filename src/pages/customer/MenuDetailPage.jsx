@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { getMenuById, getMenuImageUrl } from '../../services/menuService';
+import { getMenuReviews } from '../../services/reviewService';
+import StarRating from '../../components/StarRating';
 import { BRAND_CONFIG } from '../../config/brand';
 import { 
   Store, 
@@ -11,7 +13,9 @@ import {
   ChevronRight,
   UtensilsCrossed,
   Loader2,
-  RefreshCw
+  RefreshCw,
+  MessageSquareText,
+  User
 } from 'lucide-react';
 
 const MenuDetailPage = () => {
@@ -23,6 +27,12 @@ const MenuDetailPage = () => {
   const [error, setError] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [notes, setNotes] = useState("");
+
+  // Rating & Ulasan (fitur baru, tidak mengubah state/alur lama)
+  const [reviews, setReviews] = useState([]);
+  const [averageRating, setAverageRating] = useState(0);
+  const [totalReviews, setTotalReviews] = useState(0);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
 
   const loadMenu = useCallback(async () => {
     setLoading(true);
@@ -50,6 +60,37 @@ const MenuDetailPage = () => {
   useEffect(() => {
     loadMenu();
   }, [loadMenu]);
+
+  // Load rating & ulasan untuk menu ini (fitur baru, independen dari loadMenu)
+  useEffect(() => {
+    let active = true;
+
+    const loadReviews = async () => {
+      setReviewsLoading(true);
+      try {
+        const { reviews: data, averageRating: avg, totalReviews: total } =
+          await getMenuReviews(Number(id));
+        if (!active) return;
+        setReviews(data);
+        setAverageRating(avg);
+        setTotalReviews(total);
+      } catch (err) {
+        console.warn("Gagal memuat ulasan:", err);
+        if (!active) return;
+        setReviews([]);
+        setAverageRating(0);
+        setTotalReviews(0);
+      } finally {
+        if (active) setReviewsLoading(false);
+      }
+    };
+
+    loadReviews();
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   if (loading) {
     return (
@@ -155,6 +196,15 @@ const MenuDetailPage = () => {
               <h1 className="text-2xl sm:text-3xl font-bold text-luxury-black tracking-tight">
                 {menu.nama_menu || menu.name}
               </h1>
+
+              {!reviewsLoading && totalReviews > 0 && (
+                <div className="flex items-center gap-1.5 mt-1.5">
+                  <StarRating rating={averageRating} size={14} />
+                  <span className="text-xs font-bold text-luxury-black">{averageRating}</span>
+                  <span className="text-xs text-luxury-gray-dark">({totalReviews} ulasan)</span>
+                </div>
+              )}
+
               <div className="mt-2">
                 <span className="text-2xl sm:text-3xl font-bold text-luxury-gold">
                   Rp {price.toLocaleString('id-ID')}
@@ -224,6 +274,67 @@ const MenuDetailPage = () => {
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Ulasan Pelanggan (fitur baru) */}
+      <div className="mt-16 pt-10 border-t border-outline-variant">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h2 className="text-xl font-bold text-luxury-black flex items-center gap-2">
+              <MessageSquareText className="w-5 h-5 text-luxury-gold" />
+              Ulasan Pelanggan
+            </h2>
+            {totalReviews > 0 ? (
+              <div className="flex items-center gap-2 mt-1.5">
+                <StarRating rating={averageRating} size={16} />
+                <span className="text-sm font-bold text-luxury-black">{averageRating} / 5</span>
+                <span className="text-xs text-luxury-gray-dark">dari {totalReviews} ulasan</span>
+              </div>
+            ) : (
+              <p className="text-xs text-luxury-gray-dark mt-0.5">
+                Belum ada ulasan untuk menu ini.
+              </p>
+            )}
+          </div>
+        </div>
+
+        {reviewsLoading ? (
+          <div className="flex items-center gap-2 text-xs text-luxury-gray-dark">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Memuat ulasan...
+          </div>
+        ) : reviews.length > 0 ? (
+          <div className="flex flex-col gap-4 max-w-2xl">
+            {reviews.map((r) => (
+              <div
+                key={r.id_review}
+                className="p-4 rounded-card bg-white border border-outline-variant shadow-card"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-full bg-luxury-gray-light flex items-center justify-center">
+                      <User className="w-4 h-4 text-luxury-gray-dark" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-bold text-luxury-black">
+                        {r.users?.nama || "Pelanggan"}
+                      </span>
+                      <span className="text-[11px] text-luxury-gray-dark">
+                        {new Date(r.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </span>
+                    </div>
+                  </div>
+                  <StarRating rating={r.rating} size={14} />
+                </div>
+                {r.komentar && (
+                  <p className="text-sm text-luxury-gray-dark mt-3 leading-relaxed">
+                    {r.komentar}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {/* Menu Terkait */}
