@@ -342,5 +342,3 @@ const CustomerLayout = () => {
 };
 
 export default CustomerLayout;
-
-export default CustomerLayout;
