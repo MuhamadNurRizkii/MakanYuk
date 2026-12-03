@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/authContext';
 import { BRAND_CONFIG } from '../config/brand';
 import NotificationBell from '../components/notification/NotificationBell';
+import MusicPlayer from '../components/music/MusicPlayer';
 import { ShoppingCart, MapPin, ChevronDown, UtensilsCrossed, User, LogOut, LayoutDashboard, Store } from 'lucide-react';
 
 const getInitials = (name) => {
@@ -334,8 +335,12 @@ const CustomerLayout = () => {
           </div>
         </div>
       </footer>
+      {/* Musik latar khusus pelanggan */}
+      <MusicPlayer />
     </div>
   );
 };
+
+export default CustomerLayout;
 
 export default CustomerLayout;
