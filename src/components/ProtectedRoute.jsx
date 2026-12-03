@@ -41,7 +41,7 @@ const ProtectedRoute = ({ children, allowedRoles = null }) => {
               Akses Ditolak
             </h1>
             <p className="text-xs text-luxury-gray-dark leading-relaxed">
-              Halaman ini hanya dapat diakses oleh Pengelola Restoran. Akun Anda saat ini tidak memiliki izin untuk membuka portal pengelola.
+              Anda tidak memiliki izin untuk mengakses halaman ini dengan role akun Anda saat ini.
             </p>
           </div>
           <Link

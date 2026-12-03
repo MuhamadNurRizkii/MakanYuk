@@ -14,6 +14,7 @@ import CartPage from '../pages/customer/CartPage';
 import CheckoutPage from '../pages/customer/CheckoutPage';
 import OrderHistoryPage from '../pages/customer/OrderHistoryPage';
 import ProfilePage from '../pages/customer/ProfilePage';
+import NotificationPage from '../pages/customer/NotificationPage';
 
 // Auth Pages
 import LoginPage from '../pages/auth/LoginPage';
@@ -58,6 +59,14 @@ const AppRoutes = () => {
           element={
             <ProtectedRoute>
               <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/customer/notifications"
+          element={
+            <ProtectedRoute allowedRoles={['pelanggan', 'customer']}>
+              <NotificationPage />
             </ProtectedRoute>
           }
         />

@@ -3,6 +3,7 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/authContext';
 import { BRAND_CONFIG } from '../config/brand';
+import NotificationBell from '../components/notification/NotificationBell';
 import { ShoppingCart, MapPin, ChevronDown, UtensilsCrossed, User, LogOut, LayoutDashboard, Store } from 'lucide-react';
 
 const getInitials = (name) => {
@@ -112,6 +113,9 @@ const CustomerLayout = () => {
               <span className="text-xs font-medium text-white">{BRAND_CONFIG.location}</span>
               <span className="text-xs text-luxury-gray">({BRAND_CONFIG.openHours})</span>
             </div>
+
+            {/* Notification Bell (Hanya untuk Pelanggan Login) */}
+            <NotificationBell />
 
             {/* Cart Icon */}
             <Link
