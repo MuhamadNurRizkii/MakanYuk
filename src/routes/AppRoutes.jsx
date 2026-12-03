@@ -52,9 +52,11 @@ const AppRoutes = () => {
             </ProtectedRoute>
           }
         />
-        <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
       </Route>
+
+      {/* Auth Standalone Routes (Tanpa Navbar & Footer) */}
+      <Route path="/login" element={<LoginPage />} />
 
       {/* Seller Dashboard Routes — Hanya untuk role 'penjual' */}
       <Route

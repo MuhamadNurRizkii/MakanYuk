@@ -106,7 +106,7 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center p-4 py-12 bg-luxury-gray-light">
+    <div className="min-h-screen flex items-center justify-center p-4 py-12 bg-luxury-gray-light">
       <div className="w-full max-w-md rounded-card bg-white border border-outline-variant p-6 sm:p-8 shadow-elevated flex flex-col gap-6">
         {/* Header Branding */}
         <div className="flex flex-col items-center text-center gap-2">
