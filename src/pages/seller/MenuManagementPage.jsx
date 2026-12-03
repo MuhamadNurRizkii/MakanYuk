@@ -1,23 +1,23 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { useApp } from '../../context/AppContext';
-import { 
-  getMenus, 
-  deleteMenu as deleteMenuService, 
+import React, { useState, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
+import { useApp } from "../../context/AppContext";
+import {
+  getMenus,
+  deleteMenu as deleteMenuService,
   updateMenu as updateMenuService,
-  getMenuImageUrl 
-} from '../../services/menuService';
-import { getCategories } from '../../services/categoryService';
-import { 
-  Plus, 
-  Search, 
-  Edit, 
-  Trash2, 
-  UtensilsCrossed, 
+  getMenuImageUrl,
+} from "../../services/menuService";
+import { getCategories } from "../../services/categoryService";
+import {
+  Plus,
+  Search,
+  Edit,
+  Trash2,
+  UtensilsCrossed,
   AlertTriangle,
   RotateCcw,
-  Loader2
-} from 'lucide-react';
+  Loader2,
+} from "lucide-react";
 
 const MenuManagementPage = () => {
   const { setMenus, fetchMenus, showToast } = useApp();
@@ -27,8 +27,8 @@ const MenuManagementPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategoryId, setSelectedCategoryId] = useState('Semua');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState("Semua");
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -42,16 +42,16 @@ const MenuManagementPage = () => {
       // Ambil kategori dan menu secara paralel
       const [categoriesData, menusData] = await Promise.allSettled([
         getCategories(),
-        getMenus()
+        getMenus(),
       ]);
 
-      if (categoriesData.status === 'fulfilled') {
+      if (categoriesData.status === "fulfilled") {
         setCategories(categoriesData.value);
       } else {
         console.warn("Gagal mengambil kategori:", categoriesData.reason);
       }
 
-      if (menusData.status === 'fulfilled') {
+      if (menusData.status === "fulfilled") {
         setMenuList(menusData.value);
         // Sinkronisasi data ke AppContext agar customer/dashboard juga terupdate
         setMenus(menusData.value);
@@ -73,9 +73,9 @@ const MenuManagementPage = () => {
 
   // Filter menu berdasarkan search dan kategori terpilih
   const filteredMenus = useMemo(() => {
-    return menuList.filter(item => {
+    return menuList.filter((item) => {
       // Filter kategori
-      if (selectedCategoryId !== 'Semua') {
+      if (selectedCategoryId !== "Semua") {
         const itemCatId = item.id_kategori || item.categories?.id_kategori;
         if (String(itemCatId) !== String(selectedCategoryId)) return false;
       }
@@ -83,8 +83,8 @@ const MenuManagementPage = () => {
       // Filter search
       if (searchTerm.trim()) {
         const q = searchTerm.toLowerCase();
-        const name = (item.nama_menu || item.name || '').toLowerCase();
-        const desc = (item.deskripsi || item.description || '').toLowerCase();
+        const name = (item.nama_menu || item.name || "").toLowerCase();
+        const desc = (item.deskripsi || item.description || "").toLowerCase();
         return name.includes(q) || desc.includes(q);
       }
 
@@ -104,29 +104,36 @@ const MenuManagementPage = () => {
       await updateMenuService(itemId, {
         id_kategori: item.id_kategori || item.categories?.id_kategori,
         nama_menu: item.nama_menu || item.name,
-        deskripsi: item.deskripsi || item.description || '',
+        deskripsi: item.deskripsi || item.description || "",
         harga: Number(item.harga || item.price),
         stok: Number(item.stok ?? item.stock ?? 0),
-        tersedia: nextAvailable
+        tersedia: nextAvailable,
       });
 
       // Update local state
-      setMenuList(prev => prev.map(m => {
-        if ((m.id_menu || m.id) === itemId) {
-          return { ...m, tersedia: nextAvailable, available: nextAvailable };
-        }
-        return m;
-      }));
+      setMenuList((prev) =>
+        prev.map((m) => {
+          if ((m.id_menu || m.id) === itemId) {
+            return { ...m, tersedia: nextAvailable, available: nextAvailable };
+          }
+          return m;
+        }),
+      );
 
       // Update AppContext
       if (fetchMenus) {
         fetchMenus();
       }
 
-      showToast(`Status menu diubah ke ${nextAvailable ? 'Tersedia' : 'Habis'}`);
+      showToast(
+        `Status menu diubah ke ${nextAvailable ? "Tersedia" : "Habis"}`,
+      );
     } catch (err) {
       console.error("Gagal mengubah ketersediaan menu:", err);
-      showToast(err.message || "Gagal mengubah status ketersediaan menu.", "error");
+      showToast(
+        err.message || "Gagal mengubah status ketersediaan menu.",
+        "error",
+      );
     } finally {
       setActionLoadingId(null);
     }
@@ -139,7 +146,7 @@ const MenuManagementPage = () => {
       await deleteMenuService(id);
 
       // Update local state
-      setMenuList(prev => prev.filter(m => (m.id_menu || m.id) !== id));
+      setMenuList((prev) => prev.filter((m) => (m.id_menu || m.id) !== id));
       // Update AppContext
       if (fetchMenus) {
         fetchMenus();
@@ -204,11 +211,11 @@ const MenuManagementPage = () => {
           <button
             key="semua"
             type="button"
-            onClick={() => setSelectedCategoryId('Semua')}
+            onClick={() => setSelectedCategoryId("Semua")}
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
-              selectedCategoryId === 'Semua'
-                ? 'bg-primary-container text-on-primary shadow-sm'
-                : 'bg-surface-container text-on-surface-variant hover:text-on-surface'
+              selectedCategoryId === "Semua"
+                ? "bg-primary-container text-on-primary shadow-sm"
+                : "bg-surface-container text-on-surface-variant hover:text-on-surface"
             }`}
           >
             Semua
@@ -220,8 +227,8 @@ const MenuManagementPage = () => {
               onClick={() => setSelectedCategoryId(cat.id_kategori)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
                 String(selectedCategoryId) === String(cat.id_kategori)
-                  ? 'bg-primary-container text-on-primary shadow-sm'
-                  : 'bg-surface-container text-on-surface-variant hover:text-on-surface'
+                  ? "bg-primary-container text-on-primary shadow-sm"
+                  : "bg-surface-container text-on-surface-variant hover:text-on-surface"
               }`}
             >
               {cat.nama_kategori}
@@ -234,12 +241,16 @@ const MenuManagementPage = () => {
       {loading ? (
         <div className="p-12 text-center rounded-2xl bg-surface-container-lowest border border-surface-container">
           <Loader2 className="w-8 h-8 text-primary animate-spin mx-auto mb-2" />
-          <p className="text-xs text-on-surface-variant">Memuat data menu dari database...</p>
+          <p className="text-xs text-on-surface-variant">
+            Memuat data menu dari database...
+          </p>
         </div>
       ) : error ? (
         <div className="p-12 text-center rounded-2xl bg-surface-container-lowest border border-surface-container">
           <AlertTriangle className="w-10 h-10 text-error mx-auto mb-2 opacity-80" />
-          <h3 className="text-base font-bold text-on-surface">Gagal memuat menu</h3>
+          <h3 className="text-base font-bold text-on-surface">
+            Gagal memuat menu
+          </h3>
           <p className="text-xs text-on-surface-variant mt-1 mb-4">{error}</p>
           <button
             type="button"
@@ -253,9 +264,11 @@ const MenuManagementPage = () => {
       ) : filteredMenus.length === 0 ? (
         <div className="p-12 text-center rounded-2xl bg-surface-container-lowest border border-surface-container">
           <UtensilsCrossed className="w-12 h-12 text-on-surface-variant mx-auto mb-3 opacity-50" />
-          <h3 className="text-base font-bold text-on-surface">Belum ada menu yang terdaftar</h3>
+          <h3 className="text-base font-bold text-on-surface">
+            Belum ada menu yang terdaftar
+          </h3>
           <p className="text-xs text-on-surface-variant mt-1">
-            {menuList.length === 0 
+            {menuList.length === 0
               ? "Katalog menu kantin masih kosong. Tambahkan hidangan pertama sekarang."
               : "Tidak ada menu yang sesuai dengan kata kunci atau kategori yang dipilih."}
           </p>
@@ -287,19 +300,27 @@ const MenuManagementPage = () => {
                 {filteredMenus.map((item) => {
                   const itemId = item.id_menu || item.id;
                   const isAvailable = item.tersedia ?? item.available ?? true;
-                  const categoryName = item.categories?.nama_kategori || item.category || "Makanan";
+                  const categoryName =
+                    item.categories?.nama_kategori ||
+                    item.category ||
+                    "Makanan";
                   const imageUrl = resolveImage(item.foto || item.image);
                   const isToggling = actionLoadingId === itemId;
 
                   return (
-                    <tr key={itemId} className="hover:bg-surface-container-low/60 transition-colors">
+                    <tr
+                      key={itemId}
+                      className="hover:bg-surface-container-low/60 transition-colors"
+                    >
                       {/* Photo & Name */}
                       <td className="p-4">
                         <div className="flex items-center gap-3">
                           <img
                             src={imageUrl}
                             alt={item.nama_menu || item.name}
-                            onError={(e) => { e.target.src = "/assets/images/img_04.png"; }}
+                            onError={(e) => {
+                              e.target.src = "/assets/images/img_04.png";
+                            }}
                             className="w-12 h-12 rounded-xl object-cover border border-surface-container shrink-0"
                           />
                           <div className="flex flex-col min-w-0">
@@ -307,7 +328,9 @@ const MenuManagementPage = () => {
                               {item.nama_menu || item.name}
                             </span>
                             <span className="text-[11px] text-on-surface-variant line-clamp-1">
-                              {item.deskripsi || item.description || "Tidak ada deskripsi"}
+                              {item.deskripsi ||
+                                item.description ||
+                                "Tidak ada deskripsi"}
                             </span>
                           </div>
                         </div>
@@ -322,7 +345,10 @@ const MenuManagementPage = () => {
 
                       {/* Price */}
                       <td className="p-4 font-bold text-secondary text-sm">
-                        Rp {Number(item.harga || item.price || 0).toLocaleString('id-ID')}
+                        Rp{" "}
+                        {Number(item.harga || item.price || 0).toLocaleString(
+                          "id-ID",
+                        )}
                       </td>
 
                       {/* Stock */}
@@ -338,16 +364,18 @@ const MenuManagementPage = () => {
                           onClick={() => handleToggleAvailability(item)}
                           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-badge text-[11px] font-bold transition-colors disabled:opacity-50 ${
                             isAvailable
-                              ? 'bg-success-container text-on-success-container hover:opacity-90'
-                              : 'bg-error-container text-error hover:opacity-90'
+                              ? "bg-success-container text-on-success-container hover:opacity-90"
+                              : "bg-error-container text-error hover:opacity-90"
                           }`}
                         >
                           {isToggling ? (
                             <Loader2 className="w-3 h-3 animate-spin" />
                           ) : (
-                            <span className={`w-1.5 h-1.5 rounded-full ${isAvailable ? 'bg-success' : 'bg-error'}`}></span>
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${isAvailable ? "bg-success" : "bg-error"}`}
+                            ></span>
                           )}
-                          <span>{isAvailable ? 'Tersedia' : 'Habis'}</span>
+                          <span>{isAvailable ? "Tersedia" : "Habis"}</span>
                         </button>
                       </td>
 
@@ -384,14 +412,20 @@ const MenuManagementPage = () => {
       {/* Delete Confirmation Modal */}
       {deleteConfirmId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-inverse-surface/40 backdrop-blur-sm" onClick={() => !isDeleting && setDeleteConfirmId(null)}></div>
+          <div
+            className="fixed inset-0 bg-inverse-surface/40 backdrop-blur-sm"
+            onClick={() => !isDeleting && setDeleteConfirmId(null)}
+          ></div>
           <div className="relative w-full max-w-sm rounded-3xl bg-surface-container-lowest p-6 shadow-xl border border-surface-container flex flex-col items-center text-center gap-3 z-10 animate-scaleUp">
             <div className="w-12 h-12 rounded-btn bg-error-container text-error flex items-center justify-center mb-1">
               <AlertTriangle className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-luxury-black">Hapus Menu Ini?</h3>
+            <h3 className="text-base font-bold text-luxury-black">
+              Hapus Menu Ini?
+            </h3>
             <p className="text-xs text-luxury-gray-dark">
-              Menu yang dihapus tidak akan lagi muncul di katalog pemesanan pelanggan.
+              Menu yang dihapus tidak akan lagi muncul di katalog pemesanan
+              pelanggan.
             </p>
             <div className="flex items-center gap-3 w-full mt-2">
               <button
