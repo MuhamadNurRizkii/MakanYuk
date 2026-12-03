@@ -109,8 +109,8 @@ const RegisterPage = () => {
       <div className="w-full max-w-md rounded-card bg-white border border-outline-variant p-6 sm:p-8 shadow-elevated flex flex-col gap-6">
         {/* Header Branding */}
         <div className="flex flex-col items-center text-center gap-2">
-          <Link to="/" className="flex items-center gap-2.5 mb-2">
-            <img src={BRAND_CONFIG.logo} alt={BRAND_CONFIG.name} className="h-9 w-auto" />
+          <Link to="/" className="flex items-center gap-2.5 mb-2.5">
+            <img src={BRAND_CONFIG.logo} alt={BRAND_CONFIG.name} className="h-16 w-auto" />
             <div className="text-left">
               <span className="text-xl font-bold text-luxury-black block leading-none">{BRAND_CONFIG.name}</span>
               <span className="text-[10px] uppercase tracking-[0.16em] text-luxury-gold font-semibold">Restaurant</span>

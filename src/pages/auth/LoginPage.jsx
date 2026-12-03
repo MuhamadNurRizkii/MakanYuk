@@ -111,7 +111,7 @@ const LoginPage = () => {
         {/* Header Branding */}
         <div className="flex flex-col items-center text-center gap-2">
           <Link to="/" className="flex items-center gap-2.5 mb-2">
-            <img src={BRAND_CONFIG.logo} alt={BRAND_CONFIG.name} className="h-9 w-auto" />
+            <img src={BRAND_CONFIG.logo} alt={BRAND_CONFIG.name} className="h-16 w-auto" />
             <div className="text-left">
               <span className="text-xl font-bold text-luxury-black block leading-none">{BRAND_CONFIG.name}</span>
               <span className="text-[10px] uppercase tracking-[0.16em] text-luxury-gold font-semibold">Restaurant</span>

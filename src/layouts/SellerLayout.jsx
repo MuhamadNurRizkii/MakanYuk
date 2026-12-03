@@ -84,8 +84,8 @@ const SellerLayout = () => {
       <aside className="hidden lg:flex flex-col w-64 bg-luxury-black text-white border-r border-white/10 shrink-0 sticky top-0 h-screen p-5 justify-between z-30">
         <div className="flex flex-col gap-6">
           {/* Logo & Role Badge */}
-          <div className="flex items-center gap-3">
-            <img src={BRAND_CONFIG.logo} alt={BRAND_CONFIG.name} className="h-8 w-auto object-contain" />
+          <div className="flex items-center gap-1.5">
+            <img src={BRAND_CONFIG.logo} alt={BRAND_CONFIG.name} className="h-16 w-auto object-contain" />
             <div className="flex flex-col min-w-0">
               <span className="text-base font-bold text-white tracking-tight truncate leading-none">
                 {BRAND_CONFIG.name}
@@ -297,7 +297,7 @@ const SellerLayout = () => {
               <div className="flex flex-col gap-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <img src={BRAND_CONFIG.logo} alt={BRAND_CONFIG.name} className="h-7 w-auto" />
+                    <img src={BRAND_CONFIG.logo} alt={BRAND_CONFIG.name} className="h-12 w-auto" />
                     <span className="font-bold text-white">{BRAND_CONFIG.name}</span>
                   </div>
                   <button onClick={() => setMobileMenuOpen(false)} className="p-1.5 rounded-btn text-white/70 hover:text-white">

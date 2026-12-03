@@ -59,7 +59,7 @@ const CustomerLayout = () => {
               <img
                 src={BRAND_CONFIG.logo}
                 alt={`${BRAND_CONFIG.name} Logo`}
-                className="h-9 w-auto object-contain transition-transform group-hover:scale-105"
+                className="h-16 w-auto object-contain transition-transform group-hover:scale-105"
               />
               <div className="flex flex-col">
                 <span className="text-lg lg:text-xl text-white font-bold tracking-tight leading-none">
@@ -106,7 +106,7 @@ const CustomerLayout = () => {
           </div>
 
           {/* Right Info, Cart & User */}
-          <div className="flex items-center gap-3 md:gap-4">
+          <div className="flex items-center gap-1.5 md:gap-1.5 lg:gap-2">
             {/* Restaurant location info */}
             <div className="hidden xl:flex items-center gap-2 px-3.5 py-1.5 bg-white/5 rounded-btn border border-white/10">
               <MapPin className="w-3.5 h-3.5 text-luxury-gold flex-shrink-0" />
@@ -277,7 +277,7 @@ const CustomerLayout = () => {
             {/* Col 1 */}
             <div className="md:col-span-2 flex flex-col gap-3">
               <div className="flex items-center gap-3">
-                <img src={BRAND_CONFIG.logo} alt={`${BRAND_CONFIG.name} Logo`} className="h-8 w-auto object-contain" />
+                <img src={BRAND_CONFIG.logo} alt={`${BRAND_CONFIG.name} Logo`} className="h-16 w-auto object-contain" />
                 <div>
                   <span className="text-lg text-white font-bold tracking-tight block leading-none">{BRAND_CONFIG.name}</span>
                   <span className="text-[10px] uppercase tracking-[0.18em] text-luxury-gold font-semibold">
