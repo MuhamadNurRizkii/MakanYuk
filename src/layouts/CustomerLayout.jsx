@@ -1,15 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/authContext';
 import { BRAND_CONFIG } from '../config/brand';
 import { ShoppingCart, MapPin, ChevronDown, UtensilsCrossed, User, LogOut, LayoutDashboard, Store } from 'lucide-react';
 
+const getInitials = (name) => {
+  if (!name || typeof name !== 'string') return 'U';
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+};
+
 const CustomerLayout = () => {
   const location = useLocation();
   const { cartCount, showToast } = useApp();
   const { session, user: authUser, profile, isSeller, logout: authLogout } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [profile?.avatar_url]);
 
   const isActive = (path) => {
     if (path === '/' && location.pathname === '/') return true;
@@ -121,11 +134,18 @@ const CustomerLayout = () => {
                   onClick={() => setProfileOpen(!profileOpen)}
                   className="flex items-center gap-2.5 pl-1.5 pr-2.5 py-1.5 rounded-btn hover:bg-white/10 border border-white/10 transition-colors"
                 >
-                  <img
-                    src={BRAND_CONFIG.avatar}
-                    alt={displayName}
-                    className="w-7 h-7 rounded-full object-cover border border-luxury-gold/40"
-                  />
+                  {profile?.avatar_url && !avatarError ? (
+                    <img
+                      src={profile.avatar_url}
+                      alt={displayName}
+                      onError={() => setAvatarError(true)}
+                      className="w-7 h-7 rounded-full object-cover border border-luxury-gold/60"
+                    />
+                  ) : (
+                    <div className="w-7 h-7 rounded-full bg-luxury-gold text-luxury-black flex items-center justify-center text-[11px] font-bold">
+                      {getInitials(displayName)}
+                    </div>
+                  )}
                   <div className="hidden md:flex flex-col text-left">
                     <span className="text-xs font-semibold text-white leading-tight">
                       {displayShortName}
@@ -140,9 +160,18 @@ const CustomerLayout = () => {
                 {profileOpen && (
                   <div className="absolute right-0 mt-2 w-60 rounded-card bg-white shadow-elevated border border-outline-variant py-1.5 z-50">
                     <div className="px-4 py-2.5 border-b border-outline-variant/60">
-                      <p className="text-sm font-semibold text-luxury-black">{displayName}</p>
+                      <p className="text-sm font-semibold text-luxury-black truncate">{displayName}</p>
                       <p className="text-xs text-luxury-gray-dark truncate">{displayEmail}</p>
                     </div>
+
+                    <Link
+                      to={isSeller ? "/seller/profile" : "/customer/profile"}
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-luxury-black hover:bg-luxury-gray-light transition-colors"
+                    >
+                      <User className="w-4 h-4 text-luxury-gold" />
+                      <span>Profile</span>
+                    </Link>
 
                     <Link
                       to="/orders"

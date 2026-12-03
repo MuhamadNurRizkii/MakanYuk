@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/authContext';
@@ -15,16 +15,32 @@ import {
   Menu as MenuIcon, 
   X,
   ExternalLink,
-  LogOut
+  LogOut,
+  User
 } from 'lucide-react';
+
+const getInitials = (name) => {
+  if (!name || typeof name !== 'string') return 'P';
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'P';
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+};
 
 const SellerLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { sellerProfile, orders, showToast } = useApp();
-  const { session, logout: authLogout } = useAuth();
+  const { session, profile, logout: authLogout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isStoreOpen, setIsStoreOpen] = useState(sellerProfile?.isOpen ?? true);
+  const [avatarError, setAvatarError] = useState(false);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [profile?.avatar_url]);
+
+  const sellerName = profile?.nama || sellerProfile.storeName;
 
   const handleSellerLogout = async () => {
     try {
@@ -141,6 +157,13 @@ const SellerLayout = () => {
                 <span>Tambah Menu</span>
               </div>
             </Link>
+
+            <Link to="/seller/profile" className={navLinkClass(isActive('/seller/profile'))}>
+              <div className="flex items-center gap-3">
+                <User className="w-4 h-4" />
+                <span>Profile</span>
+              </div>
+            </Link>
           </nav>
         </div>
 
@@ -208,6 +231,7 @@ const SellerLayout = () => {
                  location.pathname.includes('/menu') ? 'Kelola Menu Hidangan' :
                  location.pathname.includes('/orders/') ? 'Detail Pesanan' :
                  location.pathname.includes('/orders') ? 'Kelola Pesanan Masuk' :
+                 location.pathname.includes('/profile') ? 'Profile Pengelola' :
                  'Dashboard Restoran'}
               </h1>
             </div>
@@ -244,11 +268,24 @@ const SellerLayout = () => {
               <ExternalLink className="w-3.5 h-3.5 text-luxury-gold" />
             </Link>
 
-            <img
-              src={sellerProfile.avatar || BRAND_CONFIG.avatar}
-              alt="Manager Avatar"
-              className="w-9 h-9 rounded-full object-cover border border-luxury-gold/40"
-            />
+            <Link
+              to="/seller/profile"
+              title="Profile Pengelola"
+              className="flex items-center gap-2 rounded-btn hover:opacity-90 transition-opacity"
+            >
+              {profile?.avatar_url && !avatarError ? (
+                <img
+                  src={profile.avatar_url}
+                  alt={sellerName}
+                  onError={() => setAvatarError(true)}
+                  className="w-9 h-9 rounded-full object-cover border border-luxury-gold"
+                />
+              ) : (
+                <div className="w-9 h-9 rounded-full bg-luxury-black text-luxury-gold border border-luxury-gold flex items-center justify-center text-xs font-bold">
+                  {getInitials(sellerName)}
+                </div>
+              )}
+            </Link>
           </div>
         </header>
 
@@ -322,6 +359,16 @@ const SellerLayout = () => {
                     <div className="flex items-center gap-3">
                       <PlusCircle className="w-4 h-4" />
                       <span>Tambah Menu</span>
+                    </div>
+                  </Link>
+                  <Link
+                    to="/seller/profile"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={navLinkClass(isActive('/seller/profile'))}
+                  >
+                    <div className="flex items-center gap-3">
+                      <User className="w-4 h-4" />
+                      <span>Profile</span>
                     </div>
                   </Link>
                 </nav>

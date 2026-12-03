@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { login as loginService, register as registerService, logout as logoutService } from "../services/authService";
+import { getUserProfile } from "../services/profileService";
 
 const AuthContext = createContext(null);
 
@@ -34,52 +35,72 @@ export const AuthProvider = ({ children }) => {
 
   const userId = session?.user?.id;
 
-  // Mengambil profil dari tabel users
+  // Mengambil profil lengkap (termasuk foto_profil & avatar_url) melalui profileService
+  const refreshProfile = useCallback(async () => {
+    if (!userId) {
+      setProfile(null);
+      setProfileLoading(false);
+      return null;
+    }
+
+    setProfileLoading(true);
+    try {
+      const data = await getUserProfile();
+      setProfile(data);
+      return data;
+    } catch (error) {
+      console.error("Gagal mengambil profil:", error.message);
+      setProfile(null);
+      return null;
+    } finally {
+      setProfileLoading(false);
+    }
+  }, [userId]);
+
   useEffect(() => {
     let active = true;
 
-    const fetchProfile = async () => {
+    const loadInitialProfile = async () => {
       if (!userId) {
         setProfile(null);
         setProfileLoading(false);
         return;
       }
 
+      // Bersihkan profil akun lama segera saat userId berganti
+      setProfile(null);
       setProfileLoading(true);
 
-      const { data, error } = await supabase
-        .from("users")
-        .select(
-          `
-          id_user,
-          nama,
-          email,
-          no_hp,
-          role,
-          created_at
-        `,
-        )
-        .eq("id_user", userId)
-        .maybeSingle();
-
-      if (!active) return;
-
-      if (error) {
+      try {
+        const data = await getUserProfile();
+        if (!active) return;
+        setProfile(data);
+      } catch (error) {
+        if (!active) return;
         console.error("Gagal mengambil profil:", error.message);
         setProfile(null);
-      } else {
-        setProfile(data);
+      } finally {
+        if (active) {
+          setProfileLoading(false);
+        }
       }
-
-      setProfileLoading(false);
     };
 
-    fetchProfile();
+    loadInitialProfile();
 
     return () => {
       active = false;
     };
   }, [userId]);
+
+  // Sinkronisasi state profil langsung setelah update/upload/remove di ProfilePage
+  const updateProfileData = useCallback((nextProfile) => {
+    if (!nextProfile) return;
+    setProfile((prev) => ({
+      ...(prev || {}),
+      ...nextProfile,
+    }));
+  }, []);
 
   // Auth actions wrappers
   const login = async ({ email, password }) => {
@@ -112,6 +133,8 @@ export const AuthProvider = ({ children }) => {
     isCustomer,
     loading,
     profileLoading,
+    refreshProfile,
+    updateProfileData,
     login,
     register,
     logout,

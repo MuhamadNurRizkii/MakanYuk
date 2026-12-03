@@ -13,6 +13,7 @@ import MenuDetailPage from '../pages/customer/MenuDetailPage';
 import CartPage from '../pages/customer/CartPage';
 import CheckoutPage from '../pages/customer/CheckoutPage';
 import OrderHistoryPage from '../pages/customer/OrderHistoryPage';
+import ProfilePage from '../pages/customer/ProfilePage';
 
 // Auth Pages
 import LoginPage from '../pages/auth/LoginPage';
@@ -52,6 +53,14 @@ const AppRoutes = () => {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/customer/profile"
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/register" element={<RegisterPage />} />
       </Route>
 
@@ -75,6 +84,7 @@ const AppRoutes = () => {
         <Route path="menu/:id/edit" element={<EditMenuPage />} />
         <Route path="orders" element={<OrderManagementPage />} />
         <Route path="orders/:id" element={<OrderDetailPage />} />
+        <Route path="profile" element={<ProfilePage />} />
       </Route>
 
       {/* Catch-all redirect */}
