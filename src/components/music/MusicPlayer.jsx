@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  GripHorizontal,
   Minimize2,
   Music2,
   Pause,
@@ -11,18 +12,125 @@ import {
 
 const MUSIC_SOURCE = "/audio/savora-piano.mp3";
 const DEFAULT_VOLUME = 0.5;
+const DRAG_THRESHOLD_PX = 5;
+const VIEWPORT_PADDING_PX = 12;
 
 /**
  * Music player khusus layout pelanggan.
- * Browser dapat memblokir autoplay audio bersuara sampai ada interaksi pengguna.
- * Saat itu terjadi, tampilkan tombol "Aktifkan Musik" yang jelas.
+ * Mendukung drag-and-drop (mouse & sentuh) dengan batas viewport agar tidak keluar layar.
  */
 const MusicPlayer = () => {
   const audioRef = useRef(null);
+  const containerRef = useRef(null);
+  const dragStateRef = useRef({
+    active: false,
+    moved: false,
+    startX: 0,
+    startY: 0,
+    originLeft: 0,
+    originTop: 0,
+  });
+  const suppressClickRef = useRef(false);
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [volume, setVolume] = useState(DEFAULT_VOLUME);
   const [isMinimized, setIsMinimized] = useState(false);
+  const [position, setPosition] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const clampToViewport = useCallback((left, top) => {
+    const el = containerRef.current;
+    const width = el?.offsetWidth || (isMinimized ? 45 : 340);
+    const height = el?.offsetHeight || (isMinimized ? 45 : 132);
+    const maxLeft = Math.max(VIEWPORT_PADDING_PX, window.innerWidth - width - VIEWPORT_PADDING_PX);
+    const maxTop = Math.max(VIEWPORT_PADDING_PX, window.innerHeight - height - VIEWPORT_PADDING_PX);
+
+    return {
+      x: Math.min(Math.max(VIEWPORT_PADDING_PX, left), maxLeft),
+      y: Math.min(Math.max(VIEWPORT_PADDING_PX, top), maxTop),
+    };
+  }, [isMinimized]);
+
+  useEffect(() => {
+    if (!position) return undefined;
+
+    const handleResize = () => {
+      setPosition((prev) => (prev ? clampToViewport(prev.x, prev.y) : null));
+    };
+
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [isMinimized, clampToViewport]);
+
+  useEffect(() => {
+    const handlePointerMove = (event) => {
+      const drag = dragStateRef.current;
+      if (!drag.active) return;
+
+      const deltaX = event.clientX - drag.startX;
+      const deltaY = event.clientY - drag.startY;
+
+      if (!drag.moved && Math.hypot(deltaX, deltaY) < DRAG_THRESHOLD_PX) {
+        return;
+      }
+
+      if (!drag.moved) {
+        drag.moved = true;
+        suppressClickRef.current = true;
+        setIsDragging(true);
+      }
+
+      const clamped = clampToViewport(drag.originLeft + deltaX, drag.originTop + deltaY);
+      setPosition(clamped);
+    };
+
+    const handlePointerUp = () => {
+      if (!dragStateRef.current.active) return;
+      const wasMoved = dragStateRef.current.moved;
+      dragStateRef.current.active = false;
+      dragStateRef.current.moved = false;
+      setIsDragging(false);
+
+      if (wasMoved) {
+        setTimeout(() => {
+          suppressClickRef.current = false;
+        }, 0);
+      }
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerUp);
+
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
+    };
+  }, [clampToViewport]);
+
+  const handlePointerDown = (event) => {
+    if (event.button !== undefined && event.button !== 0) return;
+
+    // Jangan bajak interaksi slider volume atau tombol internal saat mode expanded
+    if (!isMinimized && event.target.closest("input, button")) {
+      return;
+    }
+
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    dragStateRef.current = {
+      active: true,
+      moved: false,
+      startX: event.clientX,
+      startY: event.clientY,
+      originLeft: rect.left,
+      originTop: rect.top,
+    };
+  };
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -108,16 +216,24 @@ const MusicPlayer = () => {
       />
 
       <aside
-        className="fixed bottom-20 sm:bottom-5 right-4 sm:right-5 z-[45]"
+        ref={containerRef}
+        onPointerDown={handlePointerDown}
+        style={position ? { left: `${position.x}px`, top: `${position.y}px` } : undefined}
+        className={`fixed z-[45] touch-none select-none ${
+          position ? "" : "bottom-20 sm:bottom-5 right-4 sm:right-5"
+        } ${isDragging ? "cursor-grabbing" : ""}`}
         aria-label="Pemutar musik Savora Resto"
       >
         {isMinimized ? (
           <button
             type="button"
-            onClick={() => setIsMinimized(false)}
-            className="group relative flex h-[45px] w-[45px] items-center justify-center rounded-full border border-luxury-gold/60 bg-[#17130f] shadow-2xl shadow-black/30 transition-transform duration-300 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-luxury-gold focus-visible:ring-offset-2"
-            aria-label="Buka kontrol musik Savora"
-            title="Buka pemutar musik"
+            onClick={() => {
+              if (suppressClickRef.current) return;
+              setIsMinimized(false);
+            }}
+            className="group relative flex h-[45px] w-[45px] cursor-grab active:cursor-grabbing items-center justify-center rounded-full border border-luxury-gold/60 bg-[#17130f] shadow-2xl shadow-black/30 transition-transform duration-300 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-luxury-gold focus-visible:ring-offset-2"
+            aria-label="Buka atau geser kontrol musik Savora"
+            title="Klik untuk buka, tahan dan geser untuk pindah posisi"
           >
             <span
               className={`absolute inset-[5px] rounded-full border border-white/10 bg-[repeating-radial-gradient(circle_at_center,#39332c_0px,#39332c_1px,#17130f_2px,#17130f_4px)] shadow-inner ${isPlaying ? "animate-[spin_5s_linear_infinite]" : ""}`}
@@ -135,7 +251,7 @@ const MusicPlayer = () => {
           </button>
         ) : (
           <div className="w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-luxury-gold/35 bg-luxury-black/95 p-3.5 text-white shadow-2xl shadow-black/25 backdrop-blur-md">
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-3 cursor-grab active:cursor-grabbing" title="Geser untuk memindahkan posisi">
               <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-luxury-gold/40 bg-[#17130f]">
                 <div
                   className={`absolute inset-[4px] rounded-full bg-[repeating-radial-gradient(circle_at_center,#39332c_0px,#39332c_1px,#17130f_2px,#17130f_4px)] ${isPlaying ? "animate-[spin_5s_linear_infinite]" : ""}`}
@@ -146,9 +262,12 @@ const MusicPlayer = () => {
               </div>
 
               <div className="min-w-0 flex-1 pt-0.5">
-                <p className="truncate text-xs font-semibold tracking-wide text-white">
-                  Savora Piano
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <GripHorizontal className="h-3.5 w-3.5 shrink-0 text-white/40" aria-hidden="true" />
+                  <p className="truncate text-xs font-semibold tracking-wide text-white">
+                    Savora Piano
+                  </p>
+                </div>
                 <p
                   className="mt-1 truncate text-[10px] text-white/60"
                   aria-live="polite"
