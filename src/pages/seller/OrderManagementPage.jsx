@@ -11,6 +11,7 @@ import {
   formatPaymentStatus
 } from '../../services/orderService';
 import { getMenuImageUrl } from '../../services/menuService';
+import { SERVICE_TYPES, formatServiceType, getServiceTimeLabel } from '../../services/checkoutService';
 import { 
   ShoppingBag, 
   Search, 
@@ -22,13 +23,15 @@ import {
   RefreshCw,
   Flame,
   Check,
-  CreditCard
+  CreditCard,
+  Utensils
 } from 'lucide-react';
 
 const OrderManagementPage = () => {
   const { orders, fetchOrdersFromDatabase, showToast } = useApp();
 
   const [activeTab, setActiveTab] = useState('Semua');
+  const [serviceFilter, setServiceFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -98,12 +101,24 @@ const OrderManagementPage = () => {
     return s;
   };
 
+  const normalizeServiceType = (jenisLayanan) => {
+    return jenisLayanan === SERVICE_TYPES.DINE_IN
+      ? SERVICE_TYPES.DINE_IN
+      : SERVICE_TYPES.TAKEAWAY;
+  };
+
   const filteredOrders = orders.filter(order => {
     const rawStatus = order.status_pesanan || order.status;
     const status = normalizeStatus(rawStatus);
+    const serviceType = normalizeServiceType(order.jenis_layanan);
 
     // Tab filter
     if (activeTab !== 'Semua' && status !== activeTab) {
+      return false;
+    }
+
+    // Service type filter
+    if (serviceFilter !== 'all' && serviceType !== serviceFilter) {
       return false;
     }
 
@@ -160,20 +175,44 @@ const OrderManagementPage = () => {
         </div>
 
         {/* Tab Filters */}
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
-                activeTab === tab.id
-                  ? 'bg-primary-container text-on-primary shadow-sm'
-                  : 'bg-surface-container text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-3.5 py-2 rounded-btn text-xs font-semibold whitespace-nowrap transition-colors ${
+                  activeTab === tab.id
+                    ? 'bg-luxury-black text-luxury-gold'
+                    : 'bg-luxury-gray-light text-luxury-gray-dark hover:text-luxury-black'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="h-5 w-px bg-outline-variant hidden sm:block"></div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+            {[
+              { id: 'all', label: 'Semua Layanan' },
+              { id: SERVICE_TYPES.DINE_IN, label: 'Dine-In' },
+              { id: SERVICE_TYPES.TAKEAWAY, label: 'Takeaway' },
+            ].map((svc) => (
+              <button
+                key={svc.id}
+                onClick={() => setServiceFilter(svc.id)}
+                className={`px-3 py-2 rounded-btn text-xs font-semibold whitespace-nowrap transition-colors ${
+                  serviceFilter === svc.id
+                    ? 'bg-luxury-gold text-luxury-black'
+                    : 'bg-white border border-outline-variant text-luxury-gray-dark hover:text-luxury-black'
+                }`}
+              >
+                {svc.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -203,8 +242,11 @@ const OrderManagementPage = () => {
 
             const customerName = order.users?.nama || order.customerName || "Pelanggan";
             const customerPhone = order.users?.no_hp || order.customerPhone || "";
-            const pickupDisplay = order.pickupTime || (order.waktu_pengambilan ? new Date(order.waktu_pengambilan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : "Segera");
-            const orderTimeDisplay = order.orderTime || (order.tanggal_pesan ? new Date(order.tanggal_pesan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : "");
+            const serviceType = normalizeServiceType(order.jenis_layanan);
+            const isDineIn = serviceType === SERVICE_TYPES.DINE_IN;
+            const timeLabel = getServiceTimeLabel(serviceType);
+            const pickupDisplay = order.pickupTime || (order.waktu_pengambilan ? `${new Date(order.waktu_pengambilan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).replace(':', '.')} WIB` : "Segera");
+            const orderTimeDisplay = order.orderTime || (order.tanggal_pesan ? `${new Date(order.tanggal_pesan).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' })}, ${new Date(order.tanggal_pesan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).replace(':', '.')} WIB` : "");
             
             const isPaid = (order.status_pembayaran === PAYMENT_STATUS.DIBAYAR) || (order.paymentStatus === 'Lunas') || (order.status_pembayaran === 'dibayar');
             const paymentMethodLabel = order.metode_pembayaran === 'qris' ? 'QRIS' : order.metode_pembayaran === 'tunai' ? 'Tunai di Kasir' : (order.paymentMethod || 'Tunai di Kasir');
@@ -218,34 +260,48 @@ const OrderManagementPage = () => {
               image: d.menus?.foto ? getMenuImageUrl(d.menus.foto) : (d.image || d.foto || "/assets/images/img_04.png"),
               notes: d.catatan || d.notes || ""
             }));
+            const totalItemCount = items.reduce((sum, it) => sum + Number(it.quantity || 0), 0);
 
             const isActionLoading = actionLoadingId === `status-${rawId}` || actionLoadingId === `pay-${rawId}`;
 
             return (
               <div
                 key={rawId}
-                className="p-5 rounded-3xl bg-surface-container-lowest border border-surface-container shadow-sm flex flex-col gap-4 hover:shadow-md transition-shadow"
+                className="p-5 rounded-card bg-white border border-outline-variant shadow-card flex flex-col gap-4 hover:border-luxury-gold/60 transition-all"
               >
                 {/* Header Row */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-surface-container">
-                  <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant/60">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <Link
                       to={`/seller/orders/${targetDetailId}`}
-                      className="text-base font-extrabold text-primary hover:underline tracking-tight"
+                      className="text-base font-bold text-luxury-black hover:text-luxury-gold transition-colors tracking-tight"
                     >
                       {displayCode}
                     </Link>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-badge text-[11px] font-bold ${
+                        isDineIn
+                          ? 'bg-secondary-fixed text-luxury-black border border-luxury-gold/60'
+                          : 'bg-luxury-gray-light text-luxury-gray-dark border border-outline-variant'
+                      }`}
+                    >
+                      {isDineIn ? <Utensils className="w-3 h-3 text-luxury-gold" /> : <ShoppingBag className="w-3 h-3" />}
+                      <span>{formatServiceType(serviceType)}</span>
+                    </span>
+                    <span className="text-[11px] font-medium text-luxury-gray-dark">
+                      • {totalItemCount} item
+                    </span>
                     {orderTimeDisplay && (
-                      <span className="text-xs text-on-surface-variant">
+                      <span className="text-xs text-luxury-gray-dark">
                         • {orderTimeDisplay}
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-semibold text-secondary flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>Pickup: {pickupDisplay}</span>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-xs font-semibold text-luxury-black flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-luxury-gold" />
+                      <span>{timeLabel}: <strong className="text-luxury-gold">{pickupDisplay}</strong></span>
                     </span>
 
                     <span

@@ -256,39 +256,52 @@ export const NotificationProvider = ({ children }) => {
       onInsert: (newNotif) => {
         if (cancelled || epochRef.current !== currentEpoch || !newNotif) return;
 
+        const notifId = String(newNotif.id_notification);
+        const alreadyExists = notificationsRef.current.some(
+          (item) => String(item.id_notification) === notifId,
+        );
+        if (alreadyExists) return;
+
+        notificationsRef.current = [newNotif, ...notificationsRef.current];
+
         setNotifications((prev) => {
-          const exists = prev.some(
-            (item) => String(item.id_notification) === String(newNotif.id_notification),
-          );
-          if (exists) return prev;
-
-          if (!newNotif.is_read) {
-            setUnreadCount((c) => c + 1);
+          if (prev.some((item) => String(item.id_notification) === notifId)) {
+            return prev;
           }
-
           return [newNotif, ...prev];
         });
+
+        if (!newNotif.is_read) {
+          setUnreadCount((c) => c + 1);
+        }
       },
       onUpdate: (updatedNotif) => {
         if (cancelled || epochRef.current !== currentEpoch || !updatedNotif) return;
 
-        setNotifications((prev) => {
-          const idx = prev.findIndex(
-            (item) => String(item.id_notification) === String(updatedNotif.id_notification),
-          );
-          if (idx === -1) return prev;
+        const notifId = String(updatedNotif.id_notification);
+        const existingItem = notificationsRef.current.find(
+          (item) => String(item.id_notification) === notifId,
+        );
+        if (!existingItem) return;
 
-          const oldItem = prev[idx];
-          if (!oldItem.is_read && updatedNotif.is_read) {
-            setUnreadCount((c) => Math.max(0, c - 1));
-          } else if (oldItem.is_read && !updatedNotif.is_read) {
-            setUnreadCount((c) => c + 1);
-          }
+        const wasUnread = !existingItem.is_read;
+        const isNowUnread = !updatedNotif.is_read;
 
-          const next = [...prev];
-          next[idx] = { ...oldItem, ...updatedNotif };
-          return next;
-        });
+        notificationsRef.current = notificationsRef.current.map((item) =>
+          String(item.id_notification) === notifId ? { ...item, ...updatedNotif } : item,
+        );
+
+        setNotifications((prev) =>
+          prev.map((item) =>
+            String(item.id_notification) === notifId ? { ...item, ...updatedNotif } : item,
+          ),
+        );
+
+        if (wasUnread && !isNowUnread) {
+          setUnreadCount((c) => Math.max(0, c - 1));
+        } else if (!wasUnread && isNowUnread) {
+          setUnreadCount((c) => c + 1);
+        }
       },
       onStatus: (status, err) => {
         if (cancelled || epochRef.current !== currentEpoch) return;

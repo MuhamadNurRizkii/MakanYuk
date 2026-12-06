@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/authContext';
 import { getCustomerOrders, formatOrderStatus, formatPaymentStatus } from '../../services/orderService';
+import { SERVICE_TYPES, formatServiceType, getServiceTimeLabel } from '../../services/checkoutService';
 import { getMenuImageUrl } from '../../services/menuService';
 import { getMyReviews, createReview } from '../../services/reviewService';
 import StarRating from '../../components/StarRating';
@@ -18,8 +19,47 @@ import {
   AlertCircle,
   RefreshCw,
   LogIn,
-  Star
+  Star,
+  Utensils
 } from 'lucide-react';
+
+const formatJakartaDate = (value) => {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  });
+};
+
+const formatJakartaTime = (value) => {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const timeStr = d.toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Jakarta',
+  });
+  return `${timeStr.replace(':', '.')} WIB`;
+};
+
+const formatJakartaDateTime = (value) => {
+  const datePart = formatJakartaDate(value);
+  const timePart = formatJakartaTime(value);
+  if (!datePart) return '';
+  return timePart ? `${datePart}, ${timePart}` : datePart;
+};
+
+const normalizeServiceType = (jenisLayanan) => {
+  return jenisLayanan === SERVICE_TYPES.DINE_IN
+    ? SERVICE_TYPES.DINE_IN
+    : SERVICE_TYPES.TAKEAWAY;
+};
 
 const OrderHistoryPage = () => {
   const location = useLocation();
@@ -31,6 +71,7 @@ const OrderHistoryPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("Semua");
+  const [serviceFilter, setServiceFilter] = useState("all");
   const [selectedTicketOrder, setSelectedTicketOrder] = useState(null);
 
   // Rating & Ulasan (fitur baru)
@@ -88,17 +129,24 @@ const OrderHistoryPage = () => {
           };
         });
 
+        const normalizedServiceType = normalizeServiceType(o.jenis_layanan);
+
         return {
           id: o.kode_order || String(o.id_order),
           kode_order: o.kode_order,
           id_order: o.id_order,
+          jenis_layanan: normalizedServiceType,
           customerName: profile?.nama || session?.user?.user_metadata?.nama || "Pelanggan",
+          customerPhone: profile?.no_hp || session?.user?.user_metadata?.no_hp || "",
           pickupTime: o.waktu_pengambilan 
-            ? new Date(o.waktu_pengambilan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) 
+            ? formatJakartaDateTime(o.waktu_pengambilan)
+            : "Segera",
+          pickupClock: o.waktu_pengambilan
+            ? formatJakartaTime(o.waktu_pengambilan)
             : "Segera",
           waktu_pengambilan: o.waktu_pengambilan,
           orderTime: o.tanggal_pesan 
-            ? new Date(o.tanggal_pesan).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + new Date(o.tanggal_pesan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) 
+            ? formatJakartaDateTime(o.tanggal_pesan)
             : "",
           tanggal_pesan: o.tanggal_pesan,
           status: o.status_pesanan,
@@ -179,13 +227,19 @@ const OrderHistoryPage = () => {
 
   const filteredOrders = orders.filter(order => {
     const s = String(order.status || order.status_pesanan || '').toLowerCase();
-    if (activeTab === "Diproses") {
-      return s === "menunggu" || s === "diproses" || s === "sedang dimasak" || s === "siap_diambil" || s === "siap diambil";
-    }
-    if (activeTab === "Selesai") {
-      return s === "selesai";
-    }
-    return true;
+    const matchesStatus =
+      activeTab === "Diproses"
+        ? s === "menunggu" || s === "diproses" || s === "sedang dimasak" || s === "siap_diambil" || s === "siap diambil"
+        : activeTab === "Selesai"
+        ? s === "selesai"
+        : true;
+
+    const matchesService =
+      serviceFilter === "all"
+        ? true
+        : normalizeServiceType(order.jenis_layanan) === serviceFilter;
+
+    return matchesStatus && matchesService;
   });
 
   const handleReorder = async (order) => {
@@ -254,21 +308,43 @@ const OrderHistoryPage = () => {
         </button>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none mb-6">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded-btn text-xs font-semibold transition-all ${
-              activeTab === tab.id
-                ? 'bg-luxury-black text-luxury-gold border border-luxury-black'
-                : 'bg-white text-luxury-gray-dark hover:text-luxury-black border border-outline-variant'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      {/* Filter Tabs: Status & Jenis Layanan */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 py-2 rounded-btn text-xs font-semibold whitespace-nowrap transition-all ${
+                activeTab === tab.id
+                  ? 'bg-luxury-black text-luxury-gold border border-luxury-black'
+                  : 'bg-white text-luxury-gray-dark hover:text-luxury-black border border-outline-variant'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          {[
+            { id: "all", label: "Semua Layanan" },
+            { id: SERVICE_TYPES.DINE_IN, label: "Dine-In" },
+            { id: SERVICE_TYPES.TAKEAWAY, label: "Takeaway" },
+          ].map((svc) => (
+            <button
+              key={svc.id}
+              onClick={() => setServiceFilter(svc.id)}
+              className={`px-3.5 py-2 rounded-btn text-xs font-semibold whitespace-nowrap transition-all ${
+                serviceFilter === svc.id
+                  ? 'bg-luxury-gold text-luxury-black border border-luxury-gold'
+                  : 'bg-white text-luxury-gray-dark hover:text-luxury-black border border-outline-variant'
+              }`}
+            >
+              {svc.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Error State */}
@@ -334,6 +410,9 @@ const OrderHistoryPage = () => {
             const isCooking = s === "diproses" || s === "sedang dimasak";
             const isDone = s === "selesai";
             const isPaid = String(order.status_pembayaran || '').toLowerCase() === 'dibayar';
+            const serviceType = normalizeServiceType(order.jenis_layanan);
+            const isDineIn = serviceType === SERVICE_TYPES.DINE_IN;
+            const timeLabel = isDineIn ? "Estimasi Kedatangan" : "Waktu Pengambilan";
 
             return (
               <div
@@ -342,12 +421,23 @@ const OrderHistoryPage = () => {
               >
                 {/* Header */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant/60">
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <span className="font-bold text-base text-luxury-black tracking-tight">
                       #{order.id || order.kode_order}
                     </span>
+                    {/* Service Type Badge */}
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-badge text-[11px] font-bold ${
+                        isDineIn
+                          ? 'bg-secondary-fixed text-luxury-black border border-luxury-gold/60'
+                          : 'bg-luxury-gray-light text-luxury-gray-dark border border-outline-variant'
+                      }`}
+                    >
+                      {isDineIn ? <Utensils className="w-3 h-3 text-luxury-gold" /> : <ShoppingBag className="w-3 h-3" />}
+                      <span>{formatServiceType(serviceType)}</span>
+                    </span>
                     <span className="text-xs text-luxury-gray-dark">
-                      • {order.orderTime || new Date(order.tanggal_pesan || Date.now()).toLocaleDateString('id-ID')}
+                      • {order.orderTime || formatJakartaDateTime(order.tanggal_pesan)}
                     </span>
                   </div>
 
@@ -437,7 +527,7 @@ const OrderHistoryPage = () => {
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-outline-variant/60 text-xs">
                   <div className="flex items-center gap-2 text-luxury-gray-dark">
                     <Clock className="w-4 h-4 text-luxury-gold" />
-                    <span>Waktu Pengambilan: <strong className="text-luxury-black">{order.pickupTime || order.waktu_pengambilan}</strong></span>
+                    <span>{timeLabel}: <strong className="text-luxury-black">{order.pickupTime || formatJakartaDateTime(order.waktu_pengambilan)}</strong></span>
                   </div>
 
                   <div className="flex items-center gap-3">
@@ -453,7 +543,7 @@ const OrderHistoryPage = () => {
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-btn bg-luxury-black text-white font-semibold text-xs hover:bg-primary-hover transition-colors"
                     >
                       <QrCode className="w-3.5 h-3.5 text-luxury-gold" />
-                      <span>Kode Ambil</span>
+                      <span>Detail & Kode</span>
                     </button>
 
                     <button
@@ -472,71 +562,134 @@ const OrderHistoryPage = () => {
         </div>
       )}
 
-      {/* Ticket Pickup Modal */}
-      {selectedTicketOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-luxury-black/70 backdrop-blur-sm" onClick={() => setSelectedTicketOrder(null)}></div>
-          <div className="relative w-full max-w-sm rounded-card bg-white p-6 shadow-elevated border border-outline-variant flex flex-col items-center text-center gap-4 z-10">
-            <button
-              onClick={() => setSelectedTicketOrder(null)}
-              className="absolute right-4 top-4 p-1.5 rounded-btn text-luxury-gray hover:text-luxury-black hover:bg-luxury-gray-light"
-            >
-              <X className="w-5 h-5" />
-            </button>
+      {/* Detail & Ticket Modal */}
+      {selectedTicketOrder && (() => {
+        const modalServiceType = normalizeServiceType(selectedTicketOrder.jenis_layanan);
+        const modalIsDineIn = modalServiceType === SERVICE_TYPES.DINE_IN;
+        const modalTimeLabel = getServiceTimeLabel(modalServiceType);
 
-            <div className="flex flex-col items-center gap-1 pt-2">
-              <span className="text-[11px] uppercase font-bold text-luxury-gold tracking-[0.16em]">
-                Tiket Pengambilan
-              </span>
-              <h3 className="text-3xl font-bold text-luxury-black tracking-tight">
-                #{selectedTicketOrder.id || selectedTicketOrder.kode_order}
-              </h3>
-              <span className="text-xs text-luxury-gray-dark">
-                Tunjukkan kode ini kepada petugas {BRAND_CONFIG.name}
-              </span>
-            </div>
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="fixed inset-0 bg-luxury-black/70 backdrop-blur-sm" onClick={() => setSelectedTicketOrder(null)}></div>
+            <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-card bg-white p-6 shadow-elevated border border-outline-variant flex flex-col gap-4 z-10">
+              <button
+                onClick={() => setSelectedTicketOrder(null)}
+                className="absolute right-4 top-4 p-1.5 rounded-btn text-luxury-gray hover:text-luxury-black hover:bg-luxury-gray-light"
+              >
+                <X className="w-5 h-5" />
+              </button>
 
-            {/* QR Card */}
-            <div className="w-full p-4 rounded-btn bg-luxury-gray-light border border-outline-variant flex flex-col items-center gap-2">
-              <div className="w-36 h-36 bg-white p-2.5 rounded-btn border border-outline-variant flex items-center justify-center">
-                <QrCode className="w-24 h-24 text-luxury-black" />
+              {/* Header */}
+              <div className="flex flex-col items-center text-center gap-1.5 pt-1">
+                <span className="text-[11px] uppercase font-bold text-luxury-gold tracking-[0.16em]">
+                  Detail & Tiket Pesanan
+                </span>
+                <h3 className="text-2xl font-bold text-luxury-black tracking-tight">
+                  #{selectedTicketOrder.id || selectedTicketOrder.kode_order}
+                </h3>
+                <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-badge text-[11px] font-bold ${
+                      modalIsDineIn
+                        ? 'bg-secondary-fixed text-luxury-black border border-luxury-gold/60'
+                        : 'bg-luxury-gray-light text-luxury-gray-dark border border-outline-variant'
+                    }`}
+                  >
+                    {modalIsDineIn ? <Utensils className="w-3 h-3 text-luxury-gold" /> : <ShoppingBag className="w-3 h-3" />}
+                    <span>{formatServiceType(modalServiceType)}</span>
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-badge bg-luxury-black text-luxury-gold text-[11px] font-bold">
+                    {formatOrderStatus(selectedTicketOrder.status_pesanan || selectedTicketOrder.status)}
+                  </span>
+                </div>
               </div>
-              <span className="text-[11px] font-semibold text-luxury-black">
-                {selectedTicketOrder.counter || BRAND_CONFIG.pickupPoint}
-              </span>
-            </div>
 
-            {/* Order Details Brief */}
-            <div className="w-full text-left text-xs text-luxury-gray-dark flex flex-col gap-2 bg-luxury-gray-light border border-outline-variant p-3.5 rounded-btn">
-              <div className="flex justify-between">
-                <span>Pemesan:</span>
-                <span className="font-semibold text-luxury-black">{selectedTicketOrder.customerName}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Waktu Ambil:</span>
-                <span className="font-semibold text-luxury-black">{selectedTicketOrder.pickupTime || selectedTicketOrder.waktu_pengambilan}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Metode Bayar:</span>
-                <span className="font-semibold text-luxury-black">{selectedTicketOrder.paymentMethod || selectedTicketOrder.metode_pembayaran}</span>
-              </div>
-              <div className="flex justify-between border-t border-outline-variant pt-2">
-                <span>Total:</span>
-                <span className="font-bold text-luxury-gold text-sm">
-                  Rp {Number(selectedTicketOrder.total || selectedTicketOrder.total_bayar || 0).toLocaleString('id-ID')}
+              {/* QR Card */}
+              <div className="w-full p-4 rounded-btn bg-luxury-gray-light border border-outline-variant flex flex-col items-center gap-2">
+                <div className="w-28 h-28 bg-white p-2 rounded-btn border border-outline-variant flex items-center justify-center">
+                  <QrCode className="w-20 h-20 text-luxury-black" />
+                </div>
+                <span className="text-[11px] font-semibold text-luxury-black text-center">
+                  {selectedTicketOrder.counter || BRAND_CONFIG.pickupPoint}
                 </span>
               </div>
-            </div>
 
-            <button
-              onClick={() => setSelectedTicketOrder(null)}
-              className="w-full py-2.5 rounded-btn bg-luxury-black text-white text-xs font-semibold hover:bg-primary-hover transition-colors"
-            >
-              Tutup Tiket
-            </button>
+              {/* Informasi Layanan & Pelanggan */}
+              <div className="w-full text-left text-xs text-luxury-gray-dark flex flex-col gap-2 bg-luxury-gray-light border border-outline-variant p-3.5 rounded-btn">
+                <div className="flex justify-between gap-2">
+                  <span>Jenis Layanan:</span>
+                  <span className="font-bold text-luxury-black">{formatServiceType(modalServiceType)}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>{modalTimeLabel}:</span>
+                  <span className="font-bold text-luxury-black text-right">
+                    {selectedTicketOrder.pickupClock || formatJakartaTime(selectedTicketOrder.waktu_pengambilan)}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>Tanggal Pesan:</span>
+                  <span className="font-semibold text-luxury-black text-right">{selectedTicketOrder.orderTime}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>Pemesan:</span>
+                  <span className="font-semibold text-luxury-black text-right">
+                    {selectedTicketOrder.customerName}
+                    {selectedTicketOrder.customerPhone ? ` (${selectedTicketOrder.customerPhone})` : ''}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>Metode & Status Bayar:</span>
+                  <span className="font-semibold text-luxury-black text-right">
+                    {selectedTicketOrder.paymentMethod || selectedTicketOrder.metode_pembayaran} • {formatPaymentStatus(selectedTicketOrder.status_pembayaran)}
+                  </span>
+                </div>
+                {selectedTicketOrder.notes && (
+                  <div className="flex flex-col gap-0.5 border-t border-outline-variant pt-2">
+                    <span className="text-[11px] text-luxury-gray">Catatan Pesanan:</span>
+                    <span className="font-medium text-luxury-black">"{selectedTicketOrder.notes}"</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Daftar Menu */}
+              <div className="w-full text-left text-xs flex flex-col gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-luxury-black">
+                  Rincian Hidangan
+                </span>
+                <div className="flex flex-col divide-y divide-outline-variant/60 border border-outline-variant rounded-btn px-3 bg-white">
+                  {(selectedTicketOrder.items || []).map((item, idx) => (
+                    <div key={idx} className="py-2 flex items-center justify-between gap-3">
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-semibold text-luxury-black truncate">{item.name}</span>
+                        <span className="text-[11px] text-luxury-gray-dark">
+                          {item.quantity}x @ Rp {Number(item.price || 0).toLocaleString('id-ID')}
+                        </span>
+                      </div>
+                      <span className="font-bold text-luxury-black shrink-0">
+                        Rp {Number((item.price || 0) * item.quantity).toLocaleString('id-ID')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex justify-between items-center pt-2 border-t border-outline-variant">
+                  <span className="font-bold text-luxury-black">Total Pembayaran</span>
+                  <span className="font-bold text-luxury-gold text-base">
+                    Rp {Number(selectedTicketOrder.total || selectedTicketOrder.total_bayar || 0).toLocaleString('id-ID')}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setSelectedTicketOrder(null)}
+                className="w-full py-2.5 rounded-btn bg-luxury-black text-white text-xs font-semibold hover:bg-primary-hover transition-colors"
+              >
+                Tutup Detail
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Modal Beri Ulasan (fitur baru) */}
       {reviewTarget && (
