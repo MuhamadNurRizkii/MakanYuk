@@ -11,6 +11,7 @@ import {
   formatPaymentStatus
 } from '../../services/orderService';
 import { getMenuImageUrl } from '../../services/menuService';
+import { SERVICE_TYPES, formatServiceType, getServiceTimeLabel } from '../../services/checkoutService';
 import { BRAND_CONFIG } from '../../config/brand';
 import { 
   ArrowLeft, 
@@ -24,7 +25,8 @@ import {
   Loader2,
   RefreshCw,
   Flame,
-  Check
+  Check,
+  Utensils
 } from 'lucide-react';
 
 const OrderDetailPage = () => {
@@ -180,8 +182,15 @@ const OrderDetailPage = () => {
 
   const customerName = order.users?.nama || order.customerName || "Pelanggan Restoran";
   const customerPhone = order.users?.no_hp || order.customerPhone || "";
-  const pickupTimeDisplay = order.pickupTime || (order.waktu_pengambilan ? new Date(order.waktu_pengambilan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : "Segera");
-  const orderTimeDisplay = order.orderTime || (order.tanggal_pesan ? new Date(order.tanggal_pesan).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + new Date(order.tanggal_pesan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : "");
+  const serviceType = order.jenis_layanan === SERVICE_TYPES.DINE_IN ? SERVICE_TYPES.DINE_IN : SERVICE_TYPES.TAKEAWAY;
+  const isDineIn = serviceType === SERVICE_TYPES.DINE_IN;
+  const serviceTimeLabel = getServiceTimeLabel(serviceType);
+  const pickupTimeDisplay = order.waktu_pengambilan
+    ? `${new Date(order.waktu_pengambilan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).replace(':', '.')} WIB`
+    : (order.pickupTime || "Segera");
+  const orderTimeDisplay = order.tanggal_pesan
+    ? `${new Date(order.tanggal_pesan).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })}, ${new Date(order.tanggal_pesan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).replace(':', '.')} WIB`
+    : (order.orderTime || "");
   
   const isPaid = (order.status_pembayaran === PAYMENT_STATUS.DIBAYAR) || (order.paymentStatus === 'Lunas') || (order.status_pembayaran === 'dibayar');
   const paymentMethodDisplay = order.metode_pembayaran === 'qris' ? 'QRIS' : order.metode_pembayaran === 'tunai' ? 'Tunai di Kasir' : (order.paymentMethod || 'Tunai di Kasir');
@@ -209,10 +218,20 @@ const OrderDetailPage = () => {
             <ArrowLeft className="w-5 h-5" />
           </Link>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold text-primary font-headline-md">
                 Tiket Pesanan {displayCode}
               </h1>
+              <span
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-badge text-xs font-bold ${
+                  isDineIn
+                    ? 'bg-secondary-fixed text-luxury-black border border-luxury-gold/60'
+                    : 'bg-luxury-gray-light text-luxury-gray-dark border border-outline-variant'
+                }`}
+              >
+                {isDineIn ? <Utensils className="w-3 h-3 text-luxury-gold" /> : <ShoppingBag className="w-3 h-3" />}
+                <span>{formatServiceType(serviceType)}</span>
+              </span>
               <span className={`px-2.5 py-0.5 rounded-badge text-xs font-bold ${
                 currentStatus === ORDER_STATUS.SIAP_DIAMBIL ? 'bg-luxury-gold text-luxury-black' :
                 currentStatus === ORDER_STATUS.DIPROSES ? 'bg-luxury-black text-luxury-gold' :
@@ -356,8 +375,21 @@ const OrderDetailPage = () => {
           </div>
 
           <div className="flex flex-col gap-2">
+            <div className="flex justify-between items-center">
+              <span className="text-on-surface-variant">Jenis Layanan:</span>
+              <span
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-badge text-[11px] font-bold ${
+                  isDineIn
+                    ? 'bg-secondary-fixed text-luxury-black border border-luxury-gold/60'
+                    : 'bg-luxury-gray-light text-luxury-gray-dark border border-outline-variant'
+                }`}
+              >
+                {isDineIn ? <Utensils className="w-3 h-3 text-luxury-gold" /> : <ShoppingBag className="w-3 h-3" />}
+                <span>{formatServiceType(serviceType)}</span>
+              </span>
+            </div>
             <div className="flex justify-between">
-              <span className="text-on-surface-variant">Waktu Pickup:</span>
+              <span className="text-on-surface-variant">{serviceTimeLabel}:</span>
               <span className="font-bold text-secondary text-sm">{pickupTimeDisplay}</span>
             </div>
             <div className="flex justify-between">

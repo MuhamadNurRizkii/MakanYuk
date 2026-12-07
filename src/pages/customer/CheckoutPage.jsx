@@ -2,7 +2,13 @@ import React, { useState, useMemo } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/authContext';
-import { checkoutCart } from '../../services/checkoutService';
+import {
+  checkoutCart,
+  SERVICE_TYPES,
+  formatServiceType,
+  getServiceTimeLabel,
+  getServiceDescription
+} from '../../services/checkoutService';
 import { BRAND_CONFIG } from '../../config/brand';
 import { 
   MapPin, 
@@ -17,7 +23,9 @@ import {
   Store,
   Loader2,
   Calendar,
-  AlertCircle
+  AlertCircle,
+  Utensils,
+  ShoppingBag
 } from 'lucide-react';
 
 const CheckoutPage = () => {
@@ -50,6 +58,7 @@ const CheckoutPage = () => {
     return `${year}-${month}-${day}T${hours}:${minutes}`;
   };
 
+  const [serviceType, setServiceType] = useState(SERVICE_TYPES.TAKEAWAY);
   const [pickupDateTime, setPickupDateTime] = useState(() => getDefaultDateTimeLocal(30));
   const [selectedPreset, setSelectedPreset] = useState("30 Menit Lagi");
   const [paymentMethod, setPaymentMethod] = useState("qris");
@@ -58,6 +67,8 @@ const CheckoutPage = () => {
   const [orderNotes, setOrderNotes] = useState(stateData.notes || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  const serviceTimeLabel = getServiceTimeLabel(serviceType);
 
   const handleSelectPreset = (preset) => {
     setSelectedPreset(preset.label);
@@ -110,15 +121,15 @@ const CheckoutPage = () => {
     }
 
     if (!pickupDateTime) {
-      const msg = "Mohon tentukan waktu pengambilan pesanan.";
+      const msg = `${serviceTimeLabel} wajib diisi.`;
       setErrorMessage(msg);
       showToast(msg, "error");
       return;
     }
 
     const pickupDate = new Date(pickupDateTime);
-    if (pickupDate <= new Date()) {
-      const msg = "Waktu pengambilan harus di masa depan (minimal 5 menit dari sekarang).";
+    if (Number.isNaN(pickupDate.getTime()) || pickupDate <= new Date()) {
+      const msg = `${serviceTimeLabel} harus berada di masa depan.`;
       setErrorMessage(msg);
       showToast(msg, "error");
       return;
@@ -129,6 +140,7 @@ const CheckoutPage = () => {
     try {
       const result = await checkoutCart({
         waktuPengambilan: pickupDate.toISOString(),
+        jenisLayanan: serviceType,
         metodePembayaran: paymentMethod,
         catatan: orderNotes
       });
@@ -241,11 +253,59 @@ const CheckoutPage = () => {
             </div>
           </div>
 
-          {/* Card 2: Lokasi & Waktu Pengambilan */}
+          {/* Card 2: Jenis Layanan (Dine-In / Takeaway) */}
+          <div className="p-6 rounded-card bg-white border border-outline-variant shadow-card flex flex-col gap-4">
+            <div className="flex items-center gap-2 border-b border-outline-variant/60 pb-3">
+              <Utensils className="w-4 h-4 text-luxury-gold" />
+              <h2 className="text-base font-bold text-luxury-black">Jenis Layanan</h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[
+                {
+                  value: SERVICE_TYPES.TAKEAWAY,
+                  label: formatServiceType(SERVICE_TYPES.TAKEAWAY),
+                  desc: getServiceDescription(SERVICE_TYPES.TAKEAWAY),
+                  Icon: ShoppingBag,
+                },
+                {
+                  value: SERVICE_TYPES.DINE_IN,
+                  label: formatServiceType(SERVICE_TYPES.DINE_IN),
+                  desc: getServiceDescription(SERVICE_TYPES.DINE_IN),
+                  Icon: Utensils,
+                },
+              ].map(({ value, label, desc, Icon }) => {
+                const isSelected = serviceType === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setServiceType(value)}
+                    className={`p-4 rounded-btn border text-left flex flex-col gap-2 transition-all ${
+                      isSelected
+                        ? 'border-luxury-gold bg-secondary-fixed/40'
+                        : 'border-outline-variant bg-luxury-gray-light hover:border-luxury-gray'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Icon className="w-4 h-4 text-luxury-black" />
+                        <span className="text-sm font-bold text-luxury-black">{label}</span>
+                      </div>
+                      {isSelected && <CheckCircle2 className="w-4 h-4 text-luxury-gold" />}
+                    </div>
+                    <p className="text-xs text-luxury-gray-dark">{desc}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Card 3: Lokasi & Waktu Layanan */}
           <div className="p-6 rounded-card bg-white border border-outline-variant shadow-card flex flex-col gap-4">
             <div className="flex items-center gap-2 border-b border-outline-variant/60 pb-3">
               <MapPin className="w-4 h-4 text-luxury-gold" />
-              <h2 className="text-base font-bold text-luxury-black">Lokasi & Jadwal Pengambilan</h2>
+              <h2 className="text-base font-bold text-luxury-black">Lokasi & {serviceTimeLabel}</h2>
             </div>
 
             {/* Restaurant Location Box */}
@@ -266,7 +326,7 @@ const CheckoutPage = () => {
 
             {/* Quick Presets */}
             <div className="flex flex-col gap-2 pt-1 text-xs">
-              <span className="font-semibold text-luxury-black">Pilih Estimasi Waktu Cepat:</span>
+              <span className="font-semibold text-luxury-black">Pilih Estimasi Cepat:</span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {presetSlots.map((preset) => (
                   <button
@@ -287,22 +347,26 @@ const CheckoutPage = () => {
 
             {/* Custom DateTime Picker */}
             <div className="flex flex-col gap-1.5 pt-1 text-xs">
-              <label className="font-semibold text-luxury-black flex items-center gap-1.5">
+              <label htmlFor="service-datetime" className="font-semibold text-luxury-black flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-luxury-gold" />
-                <span>Atau Atur Tanggal & Jam Spesifik:</span>
+                <span>{serviceTimeLabel}</span>
               </label>
               <input
+                id="service-datetime"
                 type="datetime-local"
                 value={pickupDateTime}
                 onChange={(e) => {
                   setPickupDateTime(e.target.value);
                   setSelectedPreset('');
                 }}
-                min={getDefaultDateTimeLocal(5)}
+                min={getDefaultDateTimeLocal(1)}
+                required
                 className="w-full sm:w-72 px-3.5 py-2.5 rounded-input bg-luxury-gray-light border border-outline-variant text-luxury-black font-medium focus:outline-none focus:border-luxury-gold focus:ring-1 focus:ring-luxury-gold"
               />
               <span className="text-[11px] text-luxury-gray-dark">
-                Hidangan akan dimasak dan disiapkan tepat sebelum waktu pengambilan Anda tiba.
+                {serviceType === SERVICE_TYPES.DINE_IN
+                  ? "Hidangan akan disiapkan segar menjelang estimasi waktu kedatangan Anda di restoran."
+                  : "Hidangan akan dimasak dan disiapkan tepat sebelum waktu pengambilan Anda tiba."}
               </span>
             </div>
           </div>
@@ -426,6 +490,14 @@ const CheckoutPage = () => {
 
             {/* Price Breakdown */}
             <div className="flex flex-col gap-2 text-xs text-luxury-gray-dark pt-2">
+              <div className="flex items-center justify-between">
+                <span>Jenis Layanan</span>
+                <span className="font-semibold text-luxury-black">{formatServiceType(serviceType)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="shrink-0">{serviceTimeLabel}</span>
+                <span className="font-semibold text-luxury-black text-right">{displayFormattedPickup}</span>
+              </div>
               <div className="flex items-center justify-between">
                 <span>Subtotal Hidangan</span>
                 <span className="font-semibold text-luxury-black">Rp {cartSubtotal.toLocaleString('id-ID')}</span>

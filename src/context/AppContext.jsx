@@ -172,6 +172,7 @@ export const AppProvider = ({ children }) => {
           id_user,
           tanggal_pesan,
           waktu_pengambilan,
+          jenis_layanan,
           total_bayar,
           metode_pembayaran,
           status_pembayaran,
@@ -219,16 +220,25 @@ export const AppProvider = ({ children }) => {
             notes: ''
           }));
 
+          const normalizedServiceType = o.jenis_layanan === 'dine_in' ? 'dine_in' : 'takeaway';
+          const formattedPickupTime = o.waktu_pengambilan
+            ? `${new Date(o.waktu_pengambilan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).replace(':', '.')} WIB`
+            : "Segera";
+          const formattedOrderTime = o.tanggal_pesan
+            ? `${new Date(o.tanggal_pesan).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' })}, ${new Date(o.tanggal_pesan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).replace(':', '.')} WIB`
+            : "";
+
           return {
             id: o.kode_order || String(o.id_order),
             kode_order: o.kode_order,
             id_order: o.id_order,
+            jenis_layanan: normalizedServiceType,
             customerName: u?.nama || "Pelanggan",
             customerPhone: u?.no_hp || "",
             customerEmail: u?.email || "",
-            pickupTime: o.waktu_pengambilan ? new Date(o.waktu_pengambilan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : "Segera",
+            pickupTime: formattedPickupTime,
             waktu_pengambilan: o.waktu_pengambilan,
-            orderTime: o.tanggal_pesan ? new Date(o.tanggal_pesan).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + new Date(o.tanggal_pesan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : "",
+            orderTime: formattedOrderTime,
             tanggal_pesan: o.tanggal_pesan,
             status: o.status_pesanan || "menunggu",
             status_pesanan: o.status_pesanan || "menunggu",

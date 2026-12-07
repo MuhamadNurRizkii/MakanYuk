@@ -22,21 +22,44 @@ export const formatNotificationTime = (dateString) => {
     return `${diffHours} jam lalu`;
   }
 
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
+  const jakartaOptions = { timeZone: 'Asia/Jakarta' };
+  const dateJakarta = new Date(date.toLocaleString('en-US', jakartaOptions));
+  const nowJakarta = new Date(now.toLocaleString('en-US', jakartaOptions));
+
+  const yesterday = new Date(nowJakarta);
+  yesterday.setDate(nowJakarta.getDate() - 1);
   if (
-    date.getDate() === yesterday.getDate() &&
-    date.getMonth() === yesterday.getMonth() &&
-    date.getFullYear() === yesterday.getFullYear()
+    dateJakarta.getDate() === yesterday.getDate() &&
+    dateJakarta.getMonth() === yesterday.getMonth() &&
+    dateJakarta.getFullYear() === yesterday.getFullYear()
   ) {
-    return `Kemarin, ${date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`;
+    const timeStr = date
+      .toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZone: 'Asia/Jakarta',
+      })
+      .replace(':', '.');
+    return `Kemarin, ${timeStr} WIB`;
   }
 
-  return date.toLocaleDateString('id-ID', {
+  const fullDate = date.toLocaleDateString('id-ID', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  }) + ', ' + date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    timeZone: 'Asia/Jakarta',
+  });
+  const fullTime = date
+    .toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      timeZone: 'Asia/Jakarta',
+    })
+    .replace(':', '.');
+
+  return `${fullDate}, ${fullTime} WIB`;
 };
 
 const getNotificationIcon = (type) => {

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { ORDER_STATUS, formatOrderStatus } from '../../services/orderService';
+import { SERVICE_TYPES, formatServiceType } from '../../services/checkoutService';
 import { getMenuImageUrl } from '../../services/menuService';
 import { 
   ShoppingBag, 
@@ -176,6 +177,9 @@ const SellerDashboardPage = () => {
                 const isCooking = s === 'diproses' || s === 'sedang dimasak';
                 const isReady = s === 'siap_diambil' || s === 'siap diambil';
                 const targetId = order.id_order || order.kode_order || order.id;
+                const isDineIn = order.jenis_layanan === SERVICE_TYPES.DINE_IN;
+                const serviceType = isDineIn ? SERVICE_TYPES.DINE_IN : SERVICE_TYPES.TAKEAWAY;
+                const timeLabel = isDineIn ? 'Estimasi Kedatangan' : 'Waktu Pengambilan';
 
                 return (
                   <div
@@ -183,10 +187,20 @@ const SellerDashboardPage = () => {
                     className="p-5 rounded-card bg-white border border-outline-variant shadow-card flex flex-col gap-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Link to={`/seller/orders/${targetId}`} className="font-bold text-sm text-luxury-black hover:text-luxury-gold transition-colors">
                           #{order.kode_order || order.id_order || order.id}
                         </Link>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[10px] font-bold ${
+                            isDineIn
+                              ? 'bg-secondary-fixed text-luxury-black border border-luxury-gold/60'
+                              : 'bg-luxury-gray-light text-luxury-gray-dark border border-outline-variant'
+                          }`}
+                        >
+                          {isDineIn ? <Utensils className="w-2.5 h-2.5 text-luxury-gold" /> : <ShoppingBag className="w-2.5 h-2.5" />}
+                          <span>{formatServiceType(serviceType)}</span>
+                        </span>
                         <span className="text-xs font-semibold text-luxury-black">
                           • {order.customerName || order.users?.nama || "Pelanggan"}
                         </span>
@@ -236,7 +250,7 @@ const SellerDashboardPage = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <div className="text-xs text-luxury-gray-dark flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5 text-luxury-gold" />
-                        <span>Waktu Ambil: <strong className="text-luxury-black">{order.pickupTime || order.waktu_pengambilan}</strong></span>
+                        <span>{timeLabel}: <strong className="text-luxury-black">{order.pickupTime || order.waktu_pengambilan}</strong></span>
                       </div>
 
                       <div className="flex items-center gap-2">
