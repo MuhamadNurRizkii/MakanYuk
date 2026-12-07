@@ -7,7 +7,7 @@ export const BRAND_CONFIG = {
   subtitle: "Luxury Modern Restaurant",
   tagline:
     "Hidangan berkualitas restoran dengan pengalaman pemesanan digital yang elegan dan tepat waktu.",
-  location: "Ruang Makan Utama • Lantai 1",
+  location: "Jl. Raya BSD No. 12, Tangerang Selatan",
   openHours: "08.00 - 21.00 WIB",
   pickupPoint: "Meja Pengambilan Utama • Lantai 1",
   logo: "/assets/images/img_01.png",
